@@ -506,7 +506,7 @@ a {
 .device {
   align-items: center;
   justify-content: center;
-  padding: 0 96px;
+  padding: 100px 96px 40px;
   gap: 80px;
 }
 
@@ -612,7 +612,7 @@ a {
 }
 
 .phone-container {
-  width: clamp(260px, 19vw, 320px);
+  width: clamp(220px, 17vw, 280px);
   aspect-ratio: 9 / 19.5;
   position: relative;
   margin: 0 auto;
@@ -623,33 +623,29 @@ a {
 .phone-frame {
   width: 100%;
   height: 100%;
-  border-radius: clamp(38px, 2.8vw, 50px);
-  padding: 6px;
   position: relative;
   background: linear-gradient(
     135deg,
-    #6a6a6d 0%,
-    #3a3a3d 15%,
-    #1a1a1c 30%,
-    #1a1a1c 70%,
-    #3a3a3d 85%,
-    #6a6a6d 100%
-  );
+    #5a5a5d 0%,
+    #2a2a2d 20%,
+    #1a1a1c 50%,
+    #2a2a2d 80%,
+    #5a5a5d 100%
+  ) !important;
+  padding: 5px !important;
+  border-radius: 44px !important;
   box-shadow:
-    0 60px 120px -25px rgba(0, 0, 0, 0.95),
-    0 30px 60px -15px rgba(0, 0, 0, 0.7),
-    0 0 0 1px rgba(160, 160, 170, 0.55),
-    inset 0 2px 1px rgba(255, 255, 255, 0.22),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.85),
-    inset 2px 0 1px rgba(255, 255, 255, 0.1),
-    inset -2px 0 1px rgba(255, 255, 255, 0.1);
+    0 0 0 1px rgba(160, 160, 170, 0.5),
+    0 50px 100px -20px rgba(0, 0, 0, 0.9),
+    inset 0 2px 1px rgba(255, 255, 255, 0.25),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.9) !important;
 }
 
 /* Pure-black glass screen */
 .phone-screen {
   width: 100%;
   height: 100%;
-  border-radius: clamp(32px, 2.3vw, 44px);
+  border-radius: 39px;
   background: #000;
   overflow: hidden;
   position: relative;
@@ -672,44 +668,40 @@ a {
   z-index: 50;
 }
 
+.phone-screen .dynamic-island,
 .dynamic-island {
-  position: absolute;
-  top: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 32%;
-  max-width: 110px;
-  min-width: 80px;
-  height: 24px;
-  background: #000;
-  border: 0.5px solid rgba(255, 255, 255, 0.07);
-  border-radius: 999px;
-  z-index: 30;
-  /* Subtle inner highlight makes the black pill readable on the black screen */
+  position: absolute !important;
+  top: 10px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 95px !important;
+  height: 24px !important;
+  background: #000 !important;
+  border: 0.5px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 999px !important;
+  z-index: 100 !important;
   box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.06),
-    inset 0 -1px 1px rgba(0, 0, 0, 0.8),
-    0 1px 2px rgba(0, 0, 0, 0.6);
+    inset 0 0 4px rgba(0, 0, 0, 1),
+    inset 0 1px 1px rgba(255, 255, 255, 0.07) !important;
 }
 
+.phone-screen .home-indicator,
 .home-indicator {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 120px;
-  max-width: 35%;
-  height: 5px;
-  background: rgba(255, 255, 255, 0.65);
-  border-radius: 999px;
-  z-index: 60;
-  box-shadow: 0 0 6px rgba(255, 255, 255, 0.1);
+  position: absolute !important;
+  bottom: 8px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: 110px !important;
+  height: 5px !important;
+  background: rgba(255, 255, 255, 0.55) !important;
+  border-radius: 999px !important;
+  z-index: 100 !important;
 }
 
 /* Scope sans-serif inside the phone screen only — phone interior should
    feel like a real iOS app, not the editorial Cinzel/Cormorant of the
-   surrounding site. Enumerated tag selectors raise specificity above any
-   per-element font-family rules elsewhere in this file. */
+   surrounding site. Multiple selector forms + !important defeat every
+   per-element font-family rule, including attribute-based matches. */
 .phone-screen,
 .phone-screen *,
 .phone-screen h1,
@@ -721,10 +713,16 @@ a {
 .phone-screen ol,
 .phone-screen ul,
 .phone-screen li,
-.phone-screen header {
+.phone-screen header,
+.phone-screen [class*='title'],
+.phone-screen [class*='header'],
+.phone-screen [class*='text'],
+.phone-screen [class*='num'],
+.phone-screen [class*='label'] {
   font-family:
     -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
     'Inter', 'Segoe UI', system-ui, sans-serif !important;
+  font-feature-settings: 'tnum' !important;
 }
 
 .command-center-content {
