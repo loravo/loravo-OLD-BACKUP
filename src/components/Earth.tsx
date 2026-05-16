@@ -1,6 +1,5 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
 import {
   EffectComposer,
   Bloom,
@@ -120,17 +119,6 @@ export default function Earth({ animating }: Props) {
           <Atmosphere />
         </group>
       </Suspense>
-      <OrbitControls
-        enableZoom={false}
-        enablePan={false}
-        enableRotate
-        enableDamping
-        rotateSpeed={0.5}
-        dampingFactor={0.08}
-        minPolarAngle={Math.PI / 2 - 0.5}
-        maxPolarAngle={Math.PI / 2 + 0.5}
-        autoRotate={false}
-      />
       <EffectComposer>
         <Bloom
           luminanceThreshold={0.65}
