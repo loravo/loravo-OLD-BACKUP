@@ -37,7 +37,7 @@ function Planet() {
         color={0x000000}
         emissive={0xffffff}
         emissiveMap={texture}
-        emissiveIntensity={1.6}
+        emissiveIntensity={1.9}
         toneMapped={false}
       />
     </mesh>
@@ -72,7 +72,7 @@ function Atmosphere() {
   const uniforms = useMemo(
     () => ({
       glowColor: { value: new THREE.Color('#D4A85A') },
-      intensity: { value: 0.8 },
+      intensity: { value: 0.95 },
       power: { value: 4.5 },
     }),
     [],
