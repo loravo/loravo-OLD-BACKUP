@@ -73,14 +73,14 @@ function Atmosphere() {
   const uniforms = useMemo(
     () => ({
       glowColor: { value: new THREE.Color('#D4A85A') },
-      intensity: { value: 0.95 },
-      power: { value: 4.5 },
+      intensity: { value: 0.6 },
+      power: { value: 3.5 },
     }),
     [],
   )
   return (
-    <mesh scale={1.022}>
-      <sphereGeometry args={[1, 64, 64]} />
+    <mesh scale={1.03}>
+      <sphereGeometry args={[1, 48, 48]} />
       <shaderMaterial
         vertexShader={ATMOSPHERE_VERTEX}
         fragmentShader={ATMOSPHERE_FRAGMENT}
@@ -120,10 +120,22 @@ export default function Earth({ animating }: Props) {
           <Atmosphere />
         </group>
       </Suspense>
+      <OrbitControls
+        enableZoom={false}
+        enablePan={false}
+        enableRotate
+        enableDamping
+        rotateSpeed={0.5}
+        dampingFactor={0.08}
+        minPolarAngle={Math.PI / 2 - 0.5}
+        maxPolarAngle={Math.PI / 2 + 0.5}
+        autoRotate={false}
+      />
       <EffectComposer>
         <Bloom
-          luminanceThreshold={0.55}
-          intensity={0.5}
+          luminanceThreshold={0.65}
+          luminanceSmoothing={0.3}
+          intensity={0.4}
           mipmapBlur
           kernelSize={KernelSize.SMALL}
         />
