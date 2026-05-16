@@ -10,11 +10,15 @@ import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion'
 
 type Props = { screens: ReactNode[] }
 
-const SPRING = {
+// iOS-feeling spring — softer + slightly heavier + low rest thresholds so the
+// settle is imperceptible rather than abrupt.
+const SPRING_BASE = {
   type: 'spring' as const,
-  stiffness: 280,
-  damping: 32,
-  mass: 0.8,
+  stiffness: 200,
+  damping: 28,
+  mass: 1.1,
+  restDelta: 0.01,
+  restSpeed: 0.01,
 }
 
 export default function PhoneCarousel({ screens }: Props) {
@@ -23,8 +27,8 @@ export default function PhoneCarousel({ screens }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const x = useMotionValue(0)
 
-  // Mirror activeIndex into a ref so the drag handler always reads the latest
-  // value (closure captures stale state across rapid back-and-forth swipes).
+  // Always-current activeIndex for handleDragEnd to avoid stale closure when
+  // user starts a back-swipe before React flushes the previous setState.
   const activeIndexRef = useRef(activeIndex)
   useEffect(() => {
     activeIndexRef.current = activeIndex
@@ -42,8 +46,7 @@ export default function PhoneCarousel({ screens }: Props) {
     return () => window.removeEventListener('resize', update)
   }, [])
 
-  // Stable reference so framer-motion doesn't reinitialise drag state on every
-  // activeIndex change.
+  // Memoised so framer-motion doesn't reinitialise drag state every render.
   const dragConstraints = useMemo(
     () => ({
       left: -(screens.length - 1) * viewportWidth,
@@ -52,11 +55,11 @@ export default function PhoneCarousel({ screens }: Props) {
     [screens.length, viewportWidth],
   )
 
-  const goTo = (target: number) => {
+  const goToScreen = (index: number) => {
     if (!viewportWidth) return
-    const next = Math.max(0, Math.min(target, screens.length - 1))
+    const next = Math.max(0, Math.min(index, screens.length - 1))
     setActiveIndex(next)
-    animate(x, -next * viewportWidth, SPRING)
+    animate(x, -next * viewportWidth, SPRING_BASE)
   }
 
   const handleDragEnd = (
@@ -76,7 +79,13 @@ export default function PhoneCarousel({ screens }: Props) {
     }
 
     setActiveIndex(next)
-    animate(x, -next * viewportWidth, SPRING)
+    // Velocity passthrough is the single most important detail for iOS feel —
+    // the snap continues the user's gesture momentum instead of starting from
+    // zero velocity at release.
+    animate(x, -next * viewportWidth, {
+      ...SPRING_BASE,
+      velocity,
+    })
   }
 
   return (
@@ -85,13 +94,15 @@ export default function PhoneCarousel({ screens }: Props) {
         className="phone-carousel-track"
         drag="x"
         dragConstraints={dragConstraints}
-        dragElastic={0.18}
+        dragElastic={0.25}
+        dragTransition={{ bounceStiffness: 200, bounceDamping: 28 }}
         onDragEnd={handleDragEnd}
+        whileDrag={{ scale: 0.98 }}
+        transition={{ scale: { duration: 0.2 } }}
         style={{
           x,
           width: `${screens.length * 100}%`,
         }}
-        whileTap={{ cursor: 'grabbing' }}
       >
         {screens.map((screen, i) => (
           <div
@@ -111,7 +122,7 @@ export default function PhoneCarousel({ screens }: Props) {
             type="button"
             aria-label={`Go to screen ${i + 1}`}
             className={`phone-carousel-dot${i === activeIndex ? ' active' : ''}`}
-            onClick={() => goTo(i)}
+            onClick={() => goToScreen(i)}
           />
         ))}
       </div>
