@@ -76,13 +76,19 @@ function IconChevron() {
   return (
     <svg
       className="cc-chevron-svg"
-      width="8"
+      width="6"
       height="10"
-      viewBox="0 0 8 10"
+      viewBox="0 0 6 10"
+      fill="none"
       aria-hidden="true"
-      {...SVG_STROKE}
     >
-      <path d="m2.5 1.5 3 3.5-3 3.5" />
+      <path
+        d="M1 1L5 5L1 9"
+        stroke="rgba(255,255,255,0.3)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   )
 }
@@ -172,16 +178,15 @@ export default function Section3Device({
               <div className="phone-frame">
                 <div className="phone-screen">
                   <div className="dynamic-island" aria-hidden="true" />
+                  <div className="cc-statusbar" aria-hidden="true">
+                    <span className="cc-time">9:41</span>
+                    <span className="cc-status-icons">
+                      <span className="cc-bars" />
+                      <span className="cc-wifi" />
+                      <span className="cc-batt" />
+                    </span>
+                  </div>
                   <div className="command-center-content">
-            <div className="cc-statusbar">
-              <span className="cc-time">9:41</span>
-              <span className="cc-status-icons">
-                <span className="cc-bars" />
-                <span className="cc-wifi" />
-                <span className="cc-batt" />
-              </span>
-            </div>
-
             <header className="cc-header">
               <div className="cc-brand">
                 <span className="cc-dot" />
