@@ -93,7 +93,9 @@ export default function Section3Device({
         style={{ ['--reveal-delay' as string]: '0.85s' }}
         aria-hidden="true"
       >
+        <span className="phone-notch" aria-hidden="true" />
         <div className="phone-screen">
+          <div className="phone-screen-content">
           <div className="cc-statusbar">
             <span className="cc-time">9:41</span>
             <span className="cc-status-icons">
@@ -235,6 +237,7 @@ export default function Section3Device({
           </ol>
 
           <span className="cc-home-bar" aria-hidden="true" />
+          </div>
         </div>
       </div>
     </SectionShell>

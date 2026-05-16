@@ -580,32 +580,76 @@ a {
 /* --- Phone frame --- */
 
 .phone {
-  width: 300px;
-  height: 600px;
-  border-radius: 38px;
-  background: linear-gradient(180deg, #0a0c12 0%, #050608 100%);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow:
-    0 0 60px rgba(212, 168, 90, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.06);
   position: relative;
+  width: clamp(280px, 22vw, 340px);
+  aspect-ratio: 9 / 19.5;
+  border-radius: clamp(36px, 3vw, 48px);
+  background: linear-gradient(145deg, #1a1a1a 0%, #050505 100%);
+  border: 1px solid rgba(212, 168, 90, 0.18);
+  box-shadow:
+    0 30px 60px -15px rgba(0, 0, 0, 0.8),
+    0 18px 36px -8px rgba(0, 0, 0, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.04),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
   padding: 10px;
   flex-shrink: 0;
+}
+
+.phone-notch {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 110px;
+  height: 32px;
+  border-radius: 999px;
+  background: #000000;
+  z-index: 3;
+  pointer-events: none;
 }
 
 .phone-screen {
   width: 100%;
   height: 100%;
-  border-radius: 28px;
-  background:
-    radial-gradient(
-      ellipse 70% 50% at 50% 0%,
-      rgba(212, 168, 90, 0.08) 0%,
-      transparent 60%
-    ),
-    linear-gradient(180deg, #0a0c14 0%, #03040a 100%);
+  border-radius: clamp(28px, 2.4vw, 40px);
+  background: #0a0a0c;
   position: relative;
   overflow: hidden;
+}
+
+.phone-screen::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse 80% 60% at 50% 0%,
+    rgba(255, 255, 255, 0.04),
+    transparent 60%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.phone-screen::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(
+    ellipse at 50% 50%,
+    transparent 40%,
+    rgba(212, 168, 90, 0.04) 100%
+  );
+  pointer-events: none;
+  z-index: 1;
+}
+
+.phone-screen-content {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
   padding: 12px 14px 24px;
   display: flex;
   flex-direction: column;
