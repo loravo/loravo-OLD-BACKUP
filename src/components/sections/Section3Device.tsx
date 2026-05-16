@@ -1,4 +1,5 @@
 import SectionShell, { type SectionState } from './SectionShell'
+import PhoneTilt from '../PhoneTilt'
 
 type Props = {
   state: SectionState
@@ -161,13 +162,17 @@ export default function Section3Device({
         </p>
       </div>
       <div
-        className="phone reveal"
+        className="phone-rig reveal"
         style={{ ['--reveal-delay' as string]: '0.85s' }}
         aria-hidden="true"
       >
-        <span className="phone-notch" aria-hidden="true" />
-        <div className="phone-screen">
-          <div className="phone-screen-content">
+        <div className="phone-float">
+          <PhoneTilt>
+            <div className="phone-container">
+              <div className="phone-frame">
+                <div className="phone-screen">
+                  <div className="dynamic-island" aria-hidden="true" />
+                  <div className="command-center-content">
             <div className="cc-statusbar">
               <span className="cc-time">9:41</span>
               <span className="cc-status-icons">
@@ -309,7 +314,11 @@ export default function Section3Device({
             </ol>
 
             <span className="cc-home-bar" aria-hidden="true" />
-          </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </PhoneTilt>
         </div>
       </div>
     </SectionShell>
