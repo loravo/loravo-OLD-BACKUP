@@ -31,7 +31,7 @@ function Planet() {
   })
 
   return (
-    <mesh ref={meshRef} rotation={[0, Math.PI / 2, 0]}>
+    <mesh ref={meshRef} rotation={[0, Math.PI / 2 - 0.4, 0]}>
       <sphereGeometry args={[1, 64, 64]} />
       <meshStandardMaterial
         color={0x000000}
