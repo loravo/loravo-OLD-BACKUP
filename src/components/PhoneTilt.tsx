@@ -2,8 +2,15 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 type Props = { children: ReactNode }
 
-const MAX_TILT = 8 // degrees
-const LERP = 0.08
+const MAX_TILT = 4 // degrees — subtle, expensive feel
+const LERP = 0.05 // slower interpolation = smoother
+
+// Soft response curve: less reactive near center, more at edges. Stops the
+// phone from wobbling when the cursor crosses the middle line.
+function ease(t: number) {
+  const clamped = Math.max(-1, Math.min(1, t))
+  return Math.sign(clamped) * Math.pow(Math.abs(clamped), 1.3)
+}
 
 export default function PhoneTilt({ children }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -28,8 +35,8 @@ export default function PhoneTilt({ children }: Props) {
       const cy = rect.top + rect.height / 2
       const dx = (e.clientX - cx) / (rect.width / 2)
       const dy = (e.clientY - cy) / (rect.height / 2)
-      target.ry = Math.max(-1, Math.min(1, dx)) * MAX_TILT
-      target.rx = -Math.max(-1, Math.min(1, dy)) * MAX_TILT
+      target.ry = ease(dx) * MAX_TILT
+      target.rx = -ease(dy) * MAX_TILT
     }
 
     const handleLeave = () => {

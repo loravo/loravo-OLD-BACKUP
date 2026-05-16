@@ -10,13 +10,12 @@ import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion'
 
 type Props = { screens: ReactNode[] }
 
-// iOS-feeling spring — softer + slightly heavier + low rest thresholds so the
-// settle is imperceptible rather than abrupt.
+// Tight spring — less bouncy than before, still carries momentum.
 const SPRING_BASE = {
   type: 'spring' as const,
-  stiffness: 200,
-  damping: 28,
-  mass: 1.1,
+  stiffness: 220,
+  damping: 32,
+  mass: 0.9,
   restDelta: 0.01,
   restSpeed: 0.01,
 }
@@ -94,14 +93,17 @@ export default function PhoneCarousel({ screens }: Props) {
         className="phone-carousel-track"
         drag="x"
         dragConstraints={dragConstraints}
-        dragElastic={0.25}
-        dragTransition={{ bounceStiffness: 200, bounceDamping: 28 }}
+        dragElastic={0.15}
+        dragMomentum={false}
+        dragTransition={{ bounceStiffness: 220, bounceDamping: 32 }}
         onDragEnd={handleDragEnd}
-        whileDrag={{ scale: 0.98 }}
-        transition={{ scale: { duration: 0.2 } }}
         style={{
           x,
           width: `${screens.length * 100}%`,
+          willChange: 'transform',
+          transformStyle: 'preserve-3d',
+          backfaceVisibility: 'hidden',
+          transition: 'none',
         }}
       >
         {screens.map((screen, i) => (
@@ -112,6 +114,10 @@ export default function PhoneCarousel({ screens }: Props) {
               width: `${100 / screens.length}%`,
               pointerEvents: 'auto',
               userSelect: 'none',
+              willChange: 'transform',
+              backfaceVisibility: 'hidden',
+              transform: 'translate3d(0, 0, 0)',
+              transition: 'none',
             }}
             onDragStart={(e) => e.preventDefault()}
           >

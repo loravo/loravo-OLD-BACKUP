@@ -590,19 +590,19 @@ a {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-10px);
+    transform: translateY(-8px);
   }
 }
 
 .phone-float {
   display: inline-block;
-  animation: phoneFloat 8s ease-in-out infinite;
+  animation: phoneFloat 10s ease-in-out infinite;
   will-change: transform;
 }
 
 .phone-tilt-perspective {
   display: inline-block;
-  perspective: 1200px;
+  perspective: 1400px;
 }
 
 .phone-tilt-inner {
@@ -635,10 +635,11 @@ a {
   padding: 5px !important;
   border-radius: 44px !important;
   box-shadow:
-    0 0 0 1px rgba(160, 160, 170, 0.5),
-    0 50px 100px -20px rgba(0, 0, 0, 0.9),
-    inset 0 2px 1px rgba(255, 255, 255, 0.25),
-    inset 0 -2px 2px rgba(0, 0, 0, 0.9) !important;
+    0 60px 120px -25px rgba(0, 0, 0, 0.85),
+    0 25px 50px -12px rgba(0, 0, 0, 0.6),
+    0 0 0 1px rgba(160, 160, 170, 0.4),
+    inset 0 2px 1px rgba(255, 255, 255, 0.2),
+    inset 0 -2px 2px rgba(0, 0, 0, 0.8) !important;
 }
 
 /* Pure-black glass screen */
@@ -671,10 +672,10 @@ a {
 .phone-screen .dynamic-island,
 .dynamic-island {
   position: absolute !important;
-  top: 6px !important;
+  top: 8px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 88px !important;
+  width: 78px !important;
   height: 22px !important;
   background: #000 !important;
   border: 0.5px solid rgba(255, 255, 255, 0.08) !important;
@@ -865,25 +866,25 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 22px 0 22px;
+  padding: 8px 18px 0 18px;
   pointer-events: none;
 }
 
 .cc-time {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
   letter-spacing: -0.01em;
   font-feature-settings: 'tnum';
-  margin-left: 4px;
+  margin-left: 6px;
 }
 
 .cc-status-icons {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   align-items: center;
   color: #fff;
-  margin-right: 4px;
+  margin-right: 6px;
 }
 
 .cc-status-icons {

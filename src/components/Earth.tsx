@@ -1,5 +1,6 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { Canvas, useFrame, useLoader } from '@react-three/fiber'
+import { OrbitControls } from '@react-three/drei'
 import {
   EffectComposer,
   Bloom,
@@ -32,12 +33,12 @@ function Planet() {
 
   return (
     <mesh ref={meshRef} rotation={[0, Math.PI / 2 - 0.7, 0]}>
-      <sphereGeometry args={[1, 64, 64]} />
+      <sphereGeometry args={[1, 48, 48]} />
       <meshStandardMaterial
         color={0x000000}
-        emissive={0xffffff}
+        emissive={'#D4A85A'}
         emissiveMap={texture}
-        emissiveIntensity={1.9}
+        emissiveIntensity={1.5}
         toneMapped={false}
       />
     </mesh>
