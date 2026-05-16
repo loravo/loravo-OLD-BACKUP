@@ -744,24 +744,31 @@ a {
   top: 0;
   left: 0;
   right: 0;
-  height: 38px;
-  z-index: 20;
+  height: 44px;
+  z-index: 25;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 14px 28px 0 28px;
-  font-size: 14px;
+  /* Tight horizontal padding so time + icons anchor toward the notch */
+  padding: 16px 22px 0 22px;
+  pointer-events: none;
+}
+
+.cc-time {
+  font-size: 13px;
   font-weight: 600;
   color: #fff;
+  letter-spacing: -0.01em;
   font-feature-settings: 'tnum';
-  pointer-events: none;
+  margin-left: 4px;
 }
 
 .cc-status-icons {
   display: flex;
-  gap: 5px;
+  gap: 4px;
   align-items: center;
   color: #fff;
+  margin-right: 4px;
 }
 
 .cc-status-icons {
