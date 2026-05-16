@@ -696,10 +696,10 @@ a {
   z-index: 2;
   width: 100%;
   height: 100%;
-  padding: 38px 16px 16px 16px;
+  padding: 36px 14px 12px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 6px;
   font-size: 11px;
   color: var(--ink-78);
 }
@@ -806,10 +806,10 @@ a {
   display: grid;
   grid-template-columns: 1fr auto;
   grid-template-rows: auto auto auto;
-  gap: 2px 0;
-  padding: 0 0 10px;
+  gap: 1px 0;
+  padding: 0 0 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  margin-bottom: 6px;
+  margin-bottom: 0;
   position: relative;
 }
 
@@ -880,7 +880,7 @@ a {
 .cc-score {
   position: relative;
   width: 100%;
-  height: 72px;
+  height: 60px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -888,8 +888,8 @@ a {
 }
 
 .cc-score-arc {
-  width: 84px;
-  height: 84px;
+  width: 72px;
+  height: 72px;
   position: absolute;
 }
 
@@ -994,7 +994,7 @@ a {
   display: flex;
   gap: 10px;
   align-items: center;
-  padding: 10px 0;
+  padding: 7px 0;
   background: transparent;
   border: none;
   border-radius: 0;
@@ -1047,10 +1047,10 @@ a {
   background: rgba(255, 255, 255, 0.025);
   border: 1px solid rgba(212, 168, 90, 0.08);
   border-radius: 10px;
-  padding: 10px 12px;
+  padding: 7px 10px;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 2px;
 }
 
 .cc-stat-head {
@@ -1065,13 +1065,14 @@ a {
 }
 
 .cc-stat-num {
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink-100);
   letter-spacing: -0.01em;
   text-transform: none;
-  margin-top: 2px;
+  margin-top: 0;
+  line-height: 1.1;
 }
 
 .cc-stat-sub {
@@ -1084,8 +1085,8 @@ a {
 
 .cc-sparkline {
   width: 100%;
-  height: 18px;
-  margin-top: 6px;
+  height: 14px;
+  margin-top: 2px;
   overflow: visible;
 }
 
@@ -1101,8 +1102,8 @@ a {
   display: flex;
   align-items: flex-end;
   gap: 2px;
-  height: 18px;
-  margin-top: 6px;
+  height: 14px;
+  margin-top: 2px;
 }
 
 .cc-bars-chart span {
@@ -1128,7 +1129,7 @@ a {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 0;
+  padding: 7px 0;
   background: transparent;
   border: none;
   border-radius: 0;
