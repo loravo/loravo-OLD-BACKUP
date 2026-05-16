@@ -318,8 +318,8 @@ export default function Section3Device({
               </li>
             </ol>
 
-            <span className="cc-home-bar" aria-hidden="true" />
                   </div>
+                  <div className="home-indicator" aria-hidden="true" />
                 </div>
               </div>
             </div>
