@@ -114,8 +114,10 @@ export default function Earth({ animating }: Props) {
     >
       <ambientLight intensity={0.05} />
       <Suspense fallback={null}>
-        <Planet />
-        <Atmosphere />
+        <group position={[0.55, 0, 0]}>
+          <Planet />
+          <Atmosphere />
+        </group>
       </Suspense>
       <EffectComposer>
         <Bloom

@@ -355,9 +355,9 @@ a {
 .opening-right {
   position: absolute;
   top: 0;
-  right: 0;
+  right: -8vw;
   bottom: 0;
-  width: 60%;
+  width: 68vw;
   z-index: 1;
   pointer-events: none;
 }
