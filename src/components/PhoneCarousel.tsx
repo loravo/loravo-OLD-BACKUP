@@ -1,5 +1,7 @@
 import {
+  useEffect,
   useLayoutEffect,
+  useMemo,
   useRef,
   useState,
   type ReactNode,
@@ -8,13 +10,27 @@ import { motion, useMotionValue, animate, type PanInfo } from 'framer-motion'
 
 type Props = { screens: ReactNode[] }
 
+const SPRING = {
+  type: 'spring' as const,
+  stiffness: 280,
+  damping: 32,
+  mass: 0.8,
+}
+
 export default function PhoneCarousel({ screens }: Props) {
   const [activeIndex, setActiveIndex] = useState(0)
   const [viewportWidth, setViewportWidth] = useState(0)
   const containerRef = useRef<HTMLDivElement>(null)
   const x = useMotionValue(0)
 
-  // Track the viewport width so dragConstraints update on resize.
+  // Mirror activeIndex into a ref so the drag handler always reads the latest
+  // value (closure captures stale state across rapid back-and-forth swipes).
+  const activeIndexRef = useRef(activeIndex)
+  useEffect(() => {
+    activeIndexRef.current = activeIndex
+  }, [activeIndex])
+
+  // Track viewport width so dragConstraints stay correct on resize.
   useLayoutEffect(() => {
     const update = () => {
       if (containerRef.current) {
@@ -26,30 +42,41 @@ export default function PhoneCarousel({ screens }: Props) {
     return () => window.removeEventListener('resize', update)
   }, [])
 
+  // Stable reference so framer-motion doesn't reinitialise drag state on every
+  // activeIndex change.
+  const dragConstraints = useMemo(
+    () => ({
+      left: -(screens.length - 1) * viewportWidth,
+      right: 0,
+    }),
+    [screens.length, viewportWidth],
+  )
+
+  const goTo = (target: number) => {
+    if (!viewportWidth) return
+    const next = Math.max(0, Math.min(target, screens.length - 1))
+    setActiveIndex(next)
+    animate(x, -next * viewportWidth, SPRING)
+  }
+
   const handleDragEnd = (
     _e: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo,
   ) => {
     if (!viewportWidth) return
+    const current = activeIndexRef.current
     const offset = info.offset.x
     const velocity = info.velocity.x
 
-    let next = activeIndex
-    if (Math.abs(offset) > viewportWidth * 0.2 || Math.abs(velocity) > 400) {
-      if (offset < 0 || velocity < -400) {
-        next = Math.min(activeIndex + 1, screens.length - 1)
-      } else if (offset > 0 || velocity > 400) {
-        next = Math.max(activeIndex - 1, 0)
-      }
+    let next = current
+    if (offset < -viewportWidth * 0.2 || velocity < -400) {
+      next = Math.min(current + 1, screens.length - 1)
+    } else if (offset > viewportWidth * 0.2 || velocity > 400) {
+      next = Math.max(current - 1, 0)
     }
 
     setActiveIndex(next)
-    animate(x, -next * viewportWidth, {
-      type: 'spring',
-      stiffness: 280,
-      damping: 32,
-      mass: 0.8,
-    })
+    animate(x, -next * viewportWidth, SPRING)
   }
 
   return (
@@ -57,10 +84,7 @@ export default function PhoneCarousel({ screens }: Props) {
       <motion.div
         className="phone-carousel-track"
         drag="x"
-        dragConstraints={{
-          left: -(screens.length - 1) * viewportWidth,
-          right: 0,
-        }}
+        dragConstraints={dragConstraints}
         dragElastic={0.18}
         onDragEnd={handleDragEnd}
         style={{
@@ -80,11 +104,14 @@ export default function PhoneCarousel({ screens }: Props) {
         ))}
       </motion.div>
 
-      <div className="phone-carousel-dots" aria-hidden="true">
+      <div className="phone-carousel-dots">
         {screens.map((_, i) => (
-          <span
+          <button
             key={i}
+            type="button"
+            aria-label={`Go to screen ${i + 1}`}
             className={`phone-carousel-dot${i === activeIndex ? ' active' : ''}`}
+            onClick={() => goTo(i)}
           />
         ))}
       </div>

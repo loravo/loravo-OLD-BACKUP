@@ -728,14 +728,17 @@ a {
   display: flex;
   gap: 6px;
   z-index: 90;
-  pointer-events: none;
+  pointer-events: auto;
 }
 
 .phone-carousel-dot {
   width: 6px;
   height: 6px;
+  padding: 0;
+  border: none;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.25);
+  cursor: pointer;
   transition:
     background 0.3s ease,
     width 0.3s ease;
