@@ -1,0 +1,242 @@
+import SectionShell, { type SectionState } from './SectionShell'
+
+type Props = {
+  state: SectionState
+  revealing: boolean
+  interactive: boolean
+}
+
+// Score arc geometry: 220° sweep, gold fill proportion = 87 / 100.
+const ARC_RADIUS = 32
+const ARC_CIRC = 2 * Math.PI * ARC_RADIUS
+const ARC_SWEEP_FRACTION = 220 / 360
+const SCORE_FRACTION = 0.87
+const ARC_BG_DASH = ARC_CIRC * ARC_SWEEP_FRACTION
+const ARC_FILL_DASH = ARC_BG_DASH * SCORE_FRACTION
+
+export default function Section3Device({
+  state,
+  revealing,
+  interactive,
+}: Props) {
+  return (
+    <SectionShell
+      state={state}
+      revealing={revealing}
+      interactive={interactive}
+      className="device"
+    >
+      <div className="device-left">
+        <p
+          className="section-label gold reveal"
+          style={{ ['--reveal-delay' as string]: '0.6s' }}
+        >
+          III &mdash; Device
+        </p>
+        <h2
+          className="statement-line reveal"
+          style={{ ['--reveal-delay' as string]: '0.7s' }}
+        >
+          Built for those
+        </h2>
+        <h2
+          className="statement-line italic reveal"
+          style={{ ['--reveal-delay' as string]: '0.84s' }}
+        >
+          who decide.
+        </h2>
+        <p
+          className="device-subtitle reveal"
+          style={{ ['--reveal-delay' as string]: '0.98s' }}
+        >
+          The Command Center distills your day into three.
+        </p>
+        <ol className="device-list">
+          <li
+            className="reveal"
+            style={{ ['--reveal-delay' as string]: '1.1s' }}
+          >
+            <span className="device-list-mark">i</span>
+            <span>
+              <strong>Priority Signals</strong> — What deserves you.
+            </span>
+          </li>
+          <li
+            className="reveal"
+            style={{ ['--reveal-delay' as string]: '1.2s' }}
+          >
+            <span className="device-list-mark">ii</span>
+            <span>
+              <strong>Noise Filtered</strong> — Everything else, dismissed.
+            </span>
+          </li>
+          <li
+            className="reveal"
+            style={{ ['--reveal-delay' as string]: '1.3s' }}
+          >
+            <span className="device-list-mark">iii</span>
+            <span>
+              <strong>Focus Score</strong> — A live read on your edge.
+            </span>
+          </li>
+        </ol>
+        <p
+          className="device-lxt reveal"
+          style={{ ['--reveal-delay' as string]: '1.45s' }}
+        >
+          <span className="device-lxt-dot" aria-hidden="true" />
+          LXT V4.2 · Real-time
+        </p>
+      </div>
+      <div
+        className="phone reveal"
+        style={{ ['--reveal-delay' as string]: '0.85s' }}
+        aria-hidden="true"
+      >
+        <div className="phone-screen">
+          <div className="cc-statusbar">
+            <span className="cc-time">9:41</span>
+            <span className="cc-status-icons">
+              <span className="cc-bars" />
+              <span className="cc-wifi" />
+              <span className="cc-batt" />
+            </span>
+          </div>
+
+          <header className="cc-header">
+            <div className="cc-brand">
+              <span className="cc-dot" />
+              <span className="cc-brand-text">LORAVO</span>
+            </div>
+            <div className="cc-title">Command Center</div>
+            <div className="cc-sub">Tuesday · 06 May</div>
+            <span className="cc-avatar">AS</span>
+          </header>
+
+          <div className="cc-score">
+            <svg viewBox="0 0 80 80" className="cc-score-arc">
+              <circle
+                cx="40"
+                cy="40"
+                r={ARC_RADIUS}
+                className="cc-score-arc-bg"
+                strokeDasharray={`${ARC_BG_DASH} ${ARC_CIRC}`}
+                transform="rotate(160 40 40)"
+              />
+              <circle
+                cx="40"
+                cy="40"
+                r={ARC_RADIUS}
+                className="cc-score-arc-fg"
+                strokeDasharray={`${ARC_FILL_DASH} ${ARC_CIRC}`}
+                transform="rotate(160 40 40)"
+              />
+            </svg>
+            <div className="cc-score-value">
+              <span className="cc-score-num">87</span>
+              <span className="cc-score-denom">/ 100</span>
+            </div>
+          </div>
+
+          <div className="cc-section-head">
+            <span>Priority Signals</span>
+            <span className="cc-badge">3</span>
+          </div>
+
+          <ul className="cc-signals">
+            <li>
+              <span className="cc-icon cc-icon-doc" aria-hidden="true" />
+              <div className="cc-signal-body">
+                <div className="cc-signal-title">
+                  EU energy desks shifting overnight
+                </div>
+                <div className="cc-signal-meta">
+                  2 corroborating sources · 0.84
+                </div>
+              </div>
+              <span className="cc-chevron" aria-hidden="true" />
+            </li>
+            <li>
+              <span className="cc-icon cc-icon-mail" aria-hidden="true" />
+              <div className="cc-signal-body">
+                <div className="cc-signal-title">
+                  Contract you asked Loravo to watch arrived
+                </div>
+                <div className="cc-signal-meta">From: Hadley · 04:12</div>
+              </div>
+              <span className="cc-chevron" aria-hidden="true" />
+            </li>
+            <li>
+              <span className="cc-icon cc-icon-cal" aria-hidden="true" />
+              <div className="cc-signal-body">
+                <div className="cc-signal-title">
+                  Weather window opens 11:00–14:00 in Paris
+                </div>
+                <div className="cc-signal-meta">
+                  Reschedule outdoor block?
+                </div>
+              </div>
+              <span className="cc-chevron" aria-hidden="true" />
+            </li>
+          </ul>
+
+          <div className="cc-stats">
+            <div className="cc-stat">
+              <div className="cc-stat-head">
+                <span>Noise Filtered</span>
+                <span className="cc-stat-num">847</span>
+              </div>
+              <div className="cc-stat-sub">in the last hour</div>
+              <svg viewBox="0 0 80 16" className="cc-sparkline">
+                <polyline
+                  points="0,12 8,9 16,11 24,7 32,8 40,4 48,6 56,3 64,5 72,2 80,4"
+                  fill="none"
+                />
+              </svg>
+            </div>
+            <div className="cc-stat">
+              <div className="cc-stat-head">
+                <span>Confidence</span>
+                <span className="cc-stat-num">0.91</span>
+              </div>
+              <div className="cc-stat-sub">across 14 sources</div>
+              <div className="cc-bars-chart" aria-hidden="true">
+                <span style={{ height: '40%' }} />
+                <span style={{ height: '62%' }} />
+                <span style={{ height: '52%' }} />
+                <span style={{ height: '78%' }} />
+                <span style={{ height: '66%' }} />
+                <span style={{ height: '90%' }} />
+                <span style={{ height: '74%' }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="cc-section-head cc-section-head-plain">
+            <span className="cc-section-head-label">
+              <span className="cc-section-head-dot" aria-hidden="true" />
+              Next Best Actions
+            </span>
+          </div>
+          <ol className="cc-actions">
+            <li>
+              <span className="cc-action-num">01</span>
+              <span className="cc-action-body">
+                Reply to Hadley with the redline by 09:30.
+              </span>
+              <span className="cc-chevron" aria-hidden="true" />
+            </li>
+            <li>
+              <span className="cc-action-num">02</span>
+              <span className="cc-action-body">
+                Move 11:00 review outdoors — weather opens.
+              </span>
+            </li>
+          </ol>
+
+          <span className="cc-home-bar" aria-hidden="true" />
+        </div>
+      </div>
+    </SectionShell>
+  )
+}
