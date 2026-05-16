@@ -296,28 +296,6 @@ export default function Section3Device({
               </div>
             </div>
 
-            <div className="cc-section-head cc-section-head-plain">
-              <span className="cc-section-head-label">
-                <span className="cc-section-head-dot" aria-hidden="true" />
-                Next Best Actions
-              </span>
-            </div>
-            <ol className="cc-actions">
-              <li>
-                <span className="cc-action-num">01</span>
-                <span className="cc-action-body">
-                  Reply to Hadley with the redline by 09:30.
-                </span>
-                <IconChevron />
-              </li>
-              <li>
-                <span className="cc-action-num">02</span>
-                <span className="cc-action-body">
-                  Move 11:00 review outdoors — weather opens.
-                </span>
-              </li>
-            </ol>
-
                   </div>
                   <div className="home-indicator" aria-hidden="true" />
                 </div>
