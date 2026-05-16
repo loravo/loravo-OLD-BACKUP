@@ -108,7 +108,12 @@ export default function PhoneCarousel({ screens }: Props) {
           <div
             key={i}
             className="phone-carousel-slide"
-            style={{ width: `${100 / screens.length}%` }}
+            style={{
+              width: `${100 / screens.length}%`,
+              pointerEvents: 'auto',
+              userSelect: 'none',
+            }}
+            onDragStart={(e) => e.preventDefault()}
           >
             {screen}
           </div>
