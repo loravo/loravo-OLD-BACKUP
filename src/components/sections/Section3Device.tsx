@@ -1,5 +1,6 @@
 import SectionShell, { type SectionState } from './SectionShell'
 import PhoneTilt from '../PhoneTilt'
+import PhoneCarousel from '../PhoneCarousel'
 
 type Props = {
   state: SectionState
@@ -186,7 +187,9 @@ export default function Section3Device({
                       <span className="cc-batt" />
                     </span>
                   </div>
-                  <div className="command-center-content">
+                  <PhoneCarousel
+                    screens={[
+                      <div key="cc" className="command-center-content">
             <header className="cc-header">
               <div className="cc-brand">
                 <span className="cc-dot" />
@@ -296,7 +299,21 @@ export default function Section3Device({
               </div>
             </div>
 
-                  </div>
+                      </div>,
+                      <div
+                        key="p1"
+                        className="phone-screen-placeholder"
+                      >
+                        Drop screen 2 here
+                      </div>,
+                      <div
+                        key="p2"
+                        className="phone-screen-placeholder"
+                      >
+                        Drop screen 3 here
+                      </div>,
+                    ]}
+                  />
                   <div className="home-indicator" aria-hidden="true" />
                 </div>
               </div>
