@@ -1,74 +1,38 @@
-import { Suspense, useRef } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
-import { useTexture } from '@react-three/drei'
-import {
-  EffectComposer,
-  Bloom,
-  ToneMapping,
-} from '@react-three/postprocessing'
-import { KernelSize, ToneMappingMode } from 'postprocessing'
-import * as THREE from 'three'
+import { useRef, useEffect, useMemo } from 'react'
+import Globe from 'react-globe.gl'
 
-function EarthScene() {
-  const earthRef = useRef<THREE.Mesh>(null)
-  const texture = useTexture('/textures/earth_night.jpg')
+type Hub = { name: string; lat: number; lng: number }
+type Arc = { startLat: number; startLng: number; endLat: number; endLng: number }
 
-  useFrame(() => {
-    if (earthRef.current) {
-      earthRef.current.rotation.y += 0.0003
+const HUBS: Hub[] = [
+  { name: 'New York', lat: 40.7128, lng: -74.006 },
+  { name: 'London', lat: 51.5074, lng: -0.1278 },
+  { name: 'Tokyo', lat: 35.6762, lng: 139.6503 },
+  { name: 'Singapore', lat: 1.3521, lng: 103.8198 },
+  { name: 'Dubai', lat: 25.2048, lng: 55.2708 },
+  { name: 'Hong Kong', lat: 22.3193, lng: 114.1694 },
+  { name: 'Zurich', lat: 47.3769, lng: 8.5417 },
+  { name: 'Paris', lat: 48.8566, lng: 2.3522 },
+  { name: 'Frankfurt', lat: 50.1109, lng: 8.6821 },
+  { name: 'San Francisco', lat: 37.7749, lng: -122.4194 },
+]
+
+function generateArcs(hubs: Hub[], count = 14): Arc[] {
+  const arcs: Arc[] = []
+  for (let i = 0; i < count; i++) {
+    const start = hubs[Math.floor(Math.random() * hubs.length)]
+    let end = hubs[Math.floor(Math.random() * hubs.length)]
+    while (end === start) {
+      end = hubs[Math.floor(Math.random() * hubs.length)]
     }
-  })
-
-  return (
-    <group position={[2.8, 0, 0]}>
-      <mesh ref={earthRef} rotation={[0, -Math.PI / 9, 0]}>
-        <sphereGeometry args={[1.9, 48, 48]} />
-        <meshStandardMaterial
-          color="#000000"
-          emissive="#D4A85A"
-          emissiveMap={texture}
-          emissiveIntensity={1.7}
-          toneMapped={false}
-        />
-      </mesh>
-      <mesh scale={1.025}>
-        <sphereGeometry args={[1.9, 48, 48]} />
-        <shaderMaterial
-          transparent
-          depthWrite={false}
-          blending={THREE.AdditiveBlending}
-          side={THREE.BackSide}
-          uniforms={{
-            glowColor: { value: new THREE.Color('#E0BC7A') },
-            power: { value: 4.5 },
-            intensity: { value: 0.45 },
-          }}
-          vertexShader={`
-            varying vec3 vNormal;
-            varying vec3 vViewDir;
-            void main() {
-              vNormal = normalize(normalMatrix * normal);
-              vec4 worldPos = modelViewMatrix * vec4(position, 1.0);
-              vViewDir = normalize(-worldPos.xyz);
-              gl_Position = projectionMatrix * worldPos;
-            }
-          `}
-          fragmentShader={`
-            uniform vec3 glowColor;
-            uniform float power;
-            uniform float intensity;
-            varying vec3 vNormal;
-            varying vec3 vViewDir;
-            void main() {
-              float fresnel = pow(1.0 - dot(vNormal, vViewDir), power);
-              float alpha = smoothstep(0.0, 1.0, fresnel) * intensity;
-              gl_FragColor = vec4(glowColor * alpha, alpha);
-            }
-          `}
-        />
-      </mesh>
-    </group>
-  )
+    arcs.push({
+      startLat: start.lat,
+      startLng: start.lng,
+      endLat: end.lat,
+      endLng: end.lng,
+    })
+  }
+  return arcs
 }
 
 type Props = {
@@ -76,26 +40,56 @@ type Props = {
 }
 
 export default function Earth(_props: Props) {
+  // react-globe.gl ref carries imperative methods (controls(), pointOfView(), etc.).
+  // Keeping as `any` to avoid pulling in internal types.
+  const globeRef = useRef<any>(null)
+
+  const arcs = useMemo(() => generateArcs(HUBS, 14), [])
+
+  useEffect(() => {
+    if (!globeRef.current) return
+
+    const controls = globeRef.current.controls()
+    controls.autoRotate = true
+    controls.autoRotateSpeed = 0.4
+    controls.enableZoom = false
+    controls.enablePan = false
+
+    globeRef.current.pointOfView({ lat: 30, lng: 10, altitude: 2.2 }, 0)
+  }, [])
+
   return (
-    <Canvas
-      className="earth-canvas"
-      camera={{ position: [0, 0, 6], fov: 50 }}
-      gl={{ antialias: true, toneMappingExposure: 0.85, alpha: true }}
-      dpr={[1, 2]}
-    >
-      <Suspense fallback={null}>
-        <EarthScene />
-      </Suspense>
-      <EffectComposer>
-        <Bloom
-          intensity={0.45}
-          luminanceThreshold={0.55}
-          luminanceSmoothing={0.35}
-          mipmapBlur
-          kernelSize={KernelSize.SMALL}
-        />
-        <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      </EffectComposer>
-    </Canvas>
+    <div style={{ width: '100%', height: '100%' }}>
+      <Globe
+        ref={globeRef}
+        backgroundColor="rgba(0,0,0,0)"
+        globeImageUrl="//unpkg.com/three-globe/example/img/earth-night.jpg"
+        bumpImageUrl={null as unknown as string}
+        showAtmosphere
+        atmosphereColor="#E8E8EC"
+        atmosphereAltitude={0.18}
+        arcsData={arcs}
+        arcColor={() => '#E8E8EC'}
+        arcAltitude={0.25}
+        arcStroke={0.4}
+        arcDashLength={0.6}
+        arcDashGap={0.3}
+        arcDashAnimateTime={2500}
+        pointsData={HUBS}
+        pointLat="lat"
+        pointLng="lng"
+        pointColor={() => '#E8E8EC'}
+        pointAltitude={0.005}
+        pointRadius={0.3}
+        ringsData={HUBS}
+        ringLat="lat"
+        ringLng="lng"
+        ringColor={() => (t: number) => `rgba(232, 232, 236, ${1 - t})`}
+        ringMaxRadius={3}
+        ringPropagationSpeed={2}
+        ringRepeatPeriod={2000}
+        rendererConfig={{ antialias: true, alpha: true }}
+      />
+    </div>
   )
 }
