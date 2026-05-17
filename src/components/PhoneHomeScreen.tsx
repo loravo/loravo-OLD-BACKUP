@@ -120,24 +120,33 @@ function GlyphClock() {
 }
 
 function GlyphPodcasts() {
-  // Three nested white arcs opening upward, with a central dot — broadcast waves
+  // Broadcast source at the base + three nested concentric arcs opening
+  // upward. Reads as radio waves spreading from the dot.
   return (
     <svg viewBox="0 0 60 60" className="ios-glyph">
-      <circle cx="30" cy="30" r="6" fill="#fff" />
+      <circle cx="30" cy="42" r="3.6" fill="#fff" />
       <path
-        d="M14 36 A20 20 0 0 1 46 36"
+        d="M16 42 A14 14 0 0 1 44 42"
         fill="none"
         stroke="#fff"
-        strokeWidth="3.5"
+        strokeWidth="3.2"
         strokeLinecap="round"
       />
       <path
-        d="M8 42 A28 28 0 0 1 52 42"
+        d="M9 42 A21 21 0 0 1 51 42"
         fill="none"
         stroke="#fff"
-        strokeWidth="3"
+        strokeWidth="2.8"
         strokeLinecap="round"
-        opacity="0.75"
+        opacity="0.85"
+      />
+      <path
+        d="M3 42 A27 27 0 0 1 57 42"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        opacity="0.65"
       />
     </svg>
   )

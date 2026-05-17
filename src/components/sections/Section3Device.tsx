@@ -195,6 +195,9 @@ export default function Section3Device({
   interactive,
 }: Props) {
   const [phoneState, setPhoneState] = useState<PhoneState>('app')
+  // Tracks whether the app layer has completed its fade-in (becomes
+  // interactive only when opacity reaches 1, per spec).
+  const [appReady, setAppReady] = useState(true)
   const phoneScreenRef = useRef<HTMLDivElement>(null)
 
   // === Drag-up-the-bar gesture ===
@@ -216,10 +219,13 @@ export default function Section3Device({
     if (p <= 1) return 1 - 0.3 * p
     return 0.7 - 0.1 * Math.min(p - 1, 1)
   })
-  const dragOpacity = useTransform(progress, (p) => {
-    if (p <= 1) return 1 - 0.15 * p
-    return 0.85 - 0.85 * Math.min(p - 1, 1)
-  })
+  // Linear opacity 1 → 0 across the drag, clamped 0 past progress=1. Bug-fix:
+  // the previous formula kept opacity ≥ 0.85 throughout the drag, so the
+  // Loravo cards rendered as a ghost over the home screen. Now the entire
+  // app layer fades cleanly as a single opaque #000 surface.
+  const dragOpacity = useTransform(progress, (p) =>
+    Math.max(0, Math.min(1, 1 - p)),
+  )
   const dragRadius = useTransform(progress, (p) => Math.min(p, 1) * 24)
   const barScaleY = useTransform(progress, (p) => 1 + 0.3 * Math.min(p, 1))
 
@@ -249,15 +255,28 @@ export default function Section3Device({
     }
   }, [state, progress])
 
-  // Animate progress smoothly when phoneState changes from outside the drag
-  // (e.g. user clicks the Loravo icon from 'home'). progress = 0 ⇒ app visible,
-  // progress = 1.5 ⇒ app gone. We never reset progress after commit; it stays
-  // at 1.5 while in 'home' so the always-mounted app layer stays invisible.
+  // Animate progress when phoneState changes from outside the drag (Loravo
+  // icon click). progress = 0 ⇒ app visible, progress = 1.5 ⇒ app gone.
+  // We never reset progress after a drag-commit; it stays at 1.5 so the
+  // always-mounted app layer remains invisible.
+  // appReady gates pointer-events: false during the launch fade-in, true once
+  // opacity reaches 1.
   useEffect(() => {
-    if (phoneState === 'app') {
-      const controls = animate(progress, 0, LAUNCH_SPRING)
-      return () => controls.stop()
+    if (phoneState !== 'app') {
+      setAppReady(false)
+      return
     }
+    // If we're already at the target (initial mount), just mark interactive.
+    if (progress.get() === 0) {
+      setAppReady(true)
+      return
+    }
+    setAppReady(false)
+    const controls = animate(progress, 0, {
+      ...LAUNCH_SPRING,
+      onComplete: () => setAppReady(true),
+    })
+    return () => controls.stop()
   }, [phoneState, progress])
 
   const onBarPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
@@ -307,6 +326,9 @@ export default function Section3Device({
     const commit = delta >= DRAG_THRESHOLD || velocity.current > FLICK_VELOCITY
 
     if (commit) {
+      // Immediately mark non-interactive so clicks fall through to home as
+      // soon as the user lets go.
+      setAppReady(false)
       animate(progress, 1.5, {
         ...COMMIT_SPRING,
         onComplete: () => {
@@ -433,7 +455,8 @@ export default function Section3Device({
                         <PhoneHomeScreen onLaunchApp={launchApp} />
                       </div>
 
-                      {/* Layer 2 — Loravo app, always rendered, opacity-controlled */}
+                      {/* Layer 2 — Loravo app, always mounted; visibility +
+                          pointer-events flip cleanly at the fade boundaries. */}
                       <motion.div
                         className="phone-app-view"
                         style={{
@@ -445,8 +468,9 @@ export default function Section3Device({
                           opacity: dragOpacity,
                           borderRadius: dragRadius,
                           overflow: 'hidden',
-                          background: '#000',
-                          pointerEvents: phoneState === 'home' ? 'none' : 'auto',
+                          backgroundColor: '#000',
+                          visibility: phoneState === 'home' ? 'hidden' : 'visible',
+                          pointerEvents: appReady ? 'auto' : 'none',
                         }}
                       >
                   <PhoneCarousel
