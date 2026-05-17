@@ -104,65 +104,80 @@ function IconCalendar() {
 }
 
 function IconSignal() {
+  // Four 3px-wide bars, 2px gaps, increasing height left-to-right
   return (
     <svg
-      width="17"
+      width="18"
       height="11"
-      viewBox="0 0 17 11"
+      viewBox="0 0 18 11"
       fill="currentColor"
       aria-hidden="true"
     >
-      <rect x="0" y="7.5" width="2.5" height="3.5" rx="0.5" />
-      <rect x="4.5" y="5" width="2.5" height="6" rx="0.5" />
-      <rect x="9" y="2.5" width="2.5" height="8.5" rx="0.5" />
-      <rect x="13.5" y="0" width="2.5" height="11" rx="0.5" />
+      <rect x="0" y="7" width="3" height="4" rx="0.6" />
+      <rect x="5" y="5" width="3" height="6" rx="0.6" />
+      <rect x="10" y="3" width="3" height="8" rx="0.6" />
+      <rect x="15" y="0" width="3" height="11" rx="0.6" />
     </svg>
   )
 }
 
 function IconWifi() {
+  // Three thin arcs + dot — concentric, opening downward
   return (
     <svg
       width="15"
       height="11"
       viewBox="0 0 15 11"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
       aria-hidden="true"
     >
-      <path d="M7.5 0C4.6 0 1.95 1.05 0 2.7l1.45 1.45C3.05 2.85 5.18 2.05 7.5 2.05c2.32 0 4.45.8 6.05 2.1L15 2.7C13.05 1.05 10.4 0 7.5 0Z" />
-      <path d="M7.5 4.05c-1.9 0-3.65.7-5 1.85l1.5 1.5c.95-.8 2.18-1.3 3.5-1.3 1.32 0 2.55.5 3.5 1.3l1.5-1.5c-1.35-1.15-3.1-1.85-5-1.85Z" />
-      <circle cx="7.5" cy="9.4" r="1.5" />
+      <path d="M1 3.2 A10 10 0 0 1 14 3.2" />
+      <path d="M3 5.7 A6.5 6.5 0 0 1 12 5.7" />
+      <circle cx="7.5" cy="9.2" r="1.1" fill="currentColor" stroke="none" />
     </svg>
   )
 }
 
 function IconBattery() {
+  // Thin outline + ~85% inner charge fill + small nub on the right
   return (
     <svg
-      width="22"
+      width="24"
       height="11"
-      viewBox="0 0 22 11"
+      viewBox="0 0 24 11"
       fill="none"
       aria-hidden="true"
     >
       <rect
-        x="0.5"
-        y="0.5"
-        width="18"
-        height="10"
+        x="0.75"
+        y="0.75"
+        width="20.5"
+        height="9.5"
         rx="2.5"
         stroke="currentColor"
-        strokeOpacity="0.55"
+        strokeOpacity="0.5"
+        strokeWidth="1"
       />
-      <rect x="2" y="2" width="15" height="7" rx="1.2" fill="currentColor" />
       <rect
-        x="19.5"
+        x="2"
+        y="2"
+        width="18.36"
+        height="7"
+        rx="1.4"
+        fill="currentColor"
+        fillOpacity="0.95"
+      />
+      <rect
+        x="22"
         y="3.5"
-        width="1.5"
+        width="1.6"
         height="4"
         rx="0.6"
         fill="currentColor"
-        fillOpacity="0.55"
+        fillOpacity="0.5"
       />
     </svg>
   )
@@ -424,6 +439,10 @@ export default function Section3Device({
           <PhoneTilt>
             <div className="phone-container">
               <div className="phone-frame">
+                <span className="phone-btn phone-btn-mute" aria-hidden="true" />
+                <span className="phone-btn phone-btn-vol-up" aria-hidden="true" />
+                <span className="phone-btn phone-btn-vol-down" aria-hidden="true" />
+                <span className="phone-btn phone-btn-power" aria-hidden="true" />
                 <div className="phone-screen" ref={phoneScreenRef}>
                   <div className="dynamic-island" aria-hidden="true" />
                   <div className="cc-statusbar" aria-hidden="true">

@@ -219,6 +219,8 @@ export default function PhoneHomeScreen({ onLaunchApp }: Props) {
   return (
     <div className="ios-home">
       <div className="ios-wallpaper" aria-hidden="true" />
+      <div className="ios-vignette ios-vignette-top" aria-hidden="true" />
+      <div className="ios-vignette ios-vignette-bottom" aria-hidden="true" />
       <div className="ios-home-content">
         {/* --- Top row: calendar widget + 2x2 app quad --- */}
         <div className="ios-widget-row">

@@ -636,36 +636,31 @@ a {
   margin: 0 auto;
 }
 
-/* Titanium frame — graphite bezel with polished 1px inner edge highlight and
-   a soft warm-tinted drop shadow so the phone reads as a real physical object
-   floating in a dark scene. */
+/* Titanium frame — thick brushed-metal bezel with polished inner edge.
+   Vertical gradient simulates brushed metal catching overhead light. */
 .phone-frame {
   width: 100%;
   height: 100%;
   position: relative;
   background: linear-gradient(
-    135deg,
-    #4a4a4d 0%,
-    #232325 25%,
-    #16161a 55%,
-    #232325 80%,
-    #4a4a4d 100%
+    180deg,
+    #2a2a2c 0%,
+    #1c1c1e 50%,
+    #2a2a2c 100%
   ) !important;
-  padding: 5px !important;
-  border-radius: 55px !important;
+  padding: 11px !important;
+  border-radius: 58px !important;
   box-shadow:
-    /* Soft warm-tinted drop — large, offset down */
-    0 30px 80px rgba(18, 12, 6, 0.5),
-    /* Secondary lift */
-    0 12px 30px -8px rgba(0, 0, 0, 0.55),
-    /* Faint outer rim hint */
-    0 0 0 1px rgba(160, 160, 170, 0.18),
-    /* Polished inner edge — 8% white stroke */
-    inset 0 0 0 1px rgba(255, 255, 255, 0.08),
-    /* Brighter top edge highlight */
-    inset 0 1px 0 rgba(255, 255, 255, 0.18),
-    /* Bottom edge darker for depth */
-    inset 0 -2px 2px rgba(0, 0, 0, 0.75) !important;
+    /* Layered ground shadow (PART G) — anchors the device */
+    0 30px 60px rgba(0, 0, 0, 0.55),
+    0 10px 25px rgba(0, 0, 0, 0.4),
+    0 2px 6px rgba(0, 0, 0, 0.3),
+    /* Outer top edge highlight — simulates overhead light catching the top */
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    /* Outer bottom edge darken — depth */
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4),
+    /* Polished inner edge */
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04) !important;
 }
 
 /* Key light — soft diagonal highlight on the bezel only.
@@ -677,21 +672,74 @@ a {
   border-radius: inherit;
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.06) 0%,
-    rgba(255, 255, 255, 0) 55%
+    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0) 50%
   );
   pointer-events: none;
+}
+
+/* Subtle chamfered edge just outside the screen — catches simulated light */
+.phone-frame::after {
+  content: '';
+  position: absolute;
+  inset: 9px;
+  border-radius: 48px;
+  pointer-events: none;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.04);
+}
+
+/* === Side buttons (mute switch, volumes, power) ===
+   Each half-protrudes from the bezel edge. Pure decoration. */
+.phone-btn {
+  position: absolute;
+  background: linear-gradient(180deg, #2a2a2c 0%, #181819 50%, #2a2a2c 100%);
+  border-radius: 1.5px;
+  pointer-events: none;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.4);
+  z-index: 4;
+}
+
+.phone-btn-mute {
+  left: -2px;
+  top: 78px;
+  width: 3px;
+  height: 14px;
+}
+
+.phone-btn-vol-up {
+  left: -2px;
+  top: 108px;
+  width: 3px;
+  height: 30px;
+}
+
+.phone-btn-vol-down {
+  left: -2px;
+  top: 148px;
+  width: 3px;
+  height: 30px;
+}
+
+.phone-btn-power {
+  right: -2px;
+  top: 130px;
+  width: 3px;
+  height: 50px;
 }
 
 /* Pure-black glass screen — inner top shadow suggests bezel casting onto edge */
 .phone-screen {
   width: 100%;
   height: 100%;
-  border-radius: 50px;
+  border-radius: 46px;
   background: #000;
   overflow: hidden;
   position: relative;
-  box-shadow: inset 0 6px 12px -4px rgba(0, 0, 0, 0.7);
+  box-shadow:
+    inset 0 6px 12px -4px rgba(0, 0, 0, 0.7),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.6);
 }
 
 /* Diagonal glass reflection across the top */
@@ -962,13 +1010,16 @@ a {
 }
 
 .cc-time {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   color: #fff;
   letter-spacing: -0.01em;
   line-height: 1;
   font-feature-settings: 'tnum';
-  margin-left: 0 !important;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text',
+    system-ui, sans-serif !important;
+  margin-left: 4px !important;
 }
 
 .cc-status-icons {
@@ -1706,7 +1757,7 @@ a {
 
 .ios-home-content {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   width: 100%;
   height: 100%;
   padding: 52px 12px 14px;
@@ -1714,6 +1765,35 @@ a {
   flex-direction: column;
   gap: 8px;
   color: #fff;
+}
+
+/* Wallpaper vignettes — darken top + bottom so status bar and dock read clean */
+.ios-vignette {
+  position: absolute;
+  left: 0;
+  right: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.ios-vignette-top {
+  top: 0;
+  height: 120px;
+  background: linear-gradient(
+    180deg,
+    rgba(0, 0, 0, 0.35) 0%,
+    rgba(0, 0, 0, 0) 60%
+  );
+}
+
+.ios-vignette-bottom {
+  bottom: 0;
+  height: 130px;
+  background: linear-gradient(
+    0deg,
+    rgba(0, 0, 0, 0.3) 0%,
+    rgba(0, 0, 0, 0) 60%
+  );
 }
 
 /* Top widget row: calendar widget + 2x2 app quad */
@@ -1732,6 +1812,12 @@ a {
   display: flex;
   flex-direction: column;
   gap: 4px;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.25),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55);
 }
 
 .ios-cal-day {
@@ -1824,6 +1910,12 @@ a {
   flex-direction: column;
   gap: 4px;
   color: #fff;
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.25),
+    0 1px 2px rgba(0, 0, 0, 0.2),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
 .ios-weather-top {
@@ -1905,7 +1997,7 @@ a {
   pointer-events: none;
 }
 
-/* Universal iOS icon — 56×56 default, 22% radius, glass + drop shadow */
+/* Universal iOS icon — 56×56 default, 22% radius, depth + gloss */
 .ios-icon {
   width: 56px;
   height: 56px;
@@ -1917,8 +2009,41 @@ a {
   position: relative;
   overflow: hidden;
   box-shadow:
-    0 1px 2px rgba(0, 0, 0, 0.25),
-    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    0 4px 12px rgba(0, 0, 0, 0.25),
+    0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+/* 1px top edge highlight — gradient that fades at both sides */
+.ios-icon::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 6%;
+  right: 6%;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.05) 0%,
+    rgba(255, 255, 255, 0.25) 50%,
+    rgba(255, 255, 255, 0.05) 100%
+  );
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* Subtle diagonal gloss over the top-left of every icon */
+.ios-icon::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    135deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0) 40%
+  );
+  pointer-events: none;
+  mix-blend-mode: overlay;
+  z-index: 9;
 }
 
 /* App grid icons fill their cell (responsive) */
@@ -2062,16 +2187,17 @@ a {
   margin-top: 2px;
 }
 
-/* Search pill */
+/* Search pill — frosted, soft glow */
 .ios-search {
   margin: 4px auto 0;
-  background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 500;
-  padding: 4px 12px;
+  background: rgba(255, 255, 255, 0.2);
+  backdrop-filter: blur(25px) saturate(180%);
+  -webkit-backdrop-filter: blur(25px) saturate(180%);
+  border: 0.5px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 14px;
+  font-weight: 400;
+  padding: 6px 14px;
   border-radius: 999px;
   display: inline-flex;
   align-items: center;
@@ -2080,21 +2206,23 @@ a {
 }
 
 .ios-search-glyph {
-  font-size: 11px;
-  opacity: 0.9;
+  font-size: 12px;
+  opacity: 0.85;
 }
 
-/* Dock — 4 icons, no labels, frosted glass background */
+/* Dock — frosted-glass tray with inset top highlight */
 .ios-dock {
   margin-top: auto;
+  margin-bottom: 14px;
   background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(22px);
-  -webkit-backdrop-filter: blur(22px);
-  border-radius: 28px;
-  padding: 10px 12px;
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border-radius: 32px;
+  padding: 14px 12px;
   display: flex;
   justify-content: space-around;
   gap: 8px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15);
 }
 
 .ios-dock .ios-icon {
