@@ -1,5 +1,11 @@
-import { useEffect, useRef, useState } from 'react'
-import { AnimatePresence, motion } from 'framer-motion'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import {
+  animate,
+  AnimatePresence,
+  motion,
+  useMotionValue,
+  useTransform,
+} from 'framer-motion'
 import SectionShell, { type SectionState } from './SectionShell'
 import PhoneTilt from '../PhoneTilt'
 import PhoneCarousel from '../PhoneCarousel'
@@ -7,10 +13,24 @@ import PhoneHomeScreen from '../PhoneHomeScreen'
 
 type PhoneState = 'app' | 'home'
 
+// Canonical pixel viewport — the iOS layout is designed to fit this exact size,
+// then scaled to whatever the actual rendered phone-screen is.
+const SCREEN_VIEWPORT = { w: 270, h: 596 }
+
+const DRAG_THRESHOLD = 200 // px upward to commit to 'home'
+const FLICK_VELOCITY = 0.5 // px/ms upward at release also commits
+
 const LAUNCH_SPRING = {
   type: 'spring' as const,
   stiffness: 110,
   damping: 22,
+}
+
+// Tight spring for the drag-release snap — feels iOS-quick, not jittery.
+const COMMIT_SPRING = {
+  type: 'spring' as const,
+  stiffness: 220,
+  damping: 26,
 }
 
 type Props = {
@@ -178,43 +198,121 @@ export default function Section3Device({
   const [phoneState, setPhoneState] = useState<PhoneState>('app')
   const phoneScreenRef = useRef<HTMLDivElement>(null)
 
-  // Reset to 'app' whenever the section becomes inactive — predictable on
-  // re-entry, per spec.
+  // === Drag-up-the-bar gesture ===
+  // progress: 0 = no drag, 1 = at threshold, 1..1.5 = post-commit animation
+  const progress = useMotionValue(0)
+  const isDragging = useRef(false)
+  const startY = useRef(0)
+  const lastY = useRef(0)
+  const lastT = useRef(0)
+  const velocity = useRef(0)
+
+  // Drag visuals — piecewise: in [0,1] interpolate the iOS app-card shrink,
+  // in (1, 2] continue toward the commit values (scale 0.6, opacity 0).
+  const dragY = useTransform(progress, (p) => {
+    if (p <= 1) return p * -180
+    return -180 - 40 * Math.min(p - 1, 1)
+  })
+  const dragScale = useTransform(progress, (p) => {
+    if (p <= 1) return 1 - 0.3 * p
+    return 0.7 - 0.1 * Math.min(p - 1, 1)
+  })
+  const dragOpacity = useTransform(progress, (p) => {
+    if (p <= 1) return 1 - 0.15 * p
+    return 0.85 - 0.85 * Math.min(p - 1, 1)
+  })
+  const dragRadius = useTransform(progress, (p) => Math.min(p, 1) * 24)
+  const barScaleY = useTransform(progress, (p) => 1 + 0.3 * Math.min(p, 1))
+
+  // === Viewport scale: fit the fixed 270×596 iOS layout into the actual
+  // rendered phone-screen rectangle. Recomputed on resize. ===
+  const [vpScale, setVpScale] = useState(1)
+  useLayoutEffect(() => {
+    const el = phoneScreenRef.current
+    if (!el) return
+    const update = () => {
+      const rect = el.getBoundingClientRect()
+      const sx = rect.width / SCREEN_VIEWPORT.w
+      const sy = rect.height / SCREEN_VIEWPORT.h
+      setVpScale(Math.min(sx, sy))
+    }
+    update()
+    const ro = new ResizeObserver(update)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  // Reset to 'app' whenever the section becomes inactive.
   useEffect(() => {
     if (state !== 'active' && state !== 'incoming') {
       setPhoneState('app')
+      progress.set(0)
     }
-  }, [state])
+  }, [state, progress])
 
-  // Wheel handler bound to the phone screen so gestures don't fall through
-  // to the App-level section change handler when the phone is consuming them.
-  useEffect(() => {
-    const el = phoneScreenRef.current
-    if (!el) return
+  const onBarPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (phoneState !== 'app') return
+    isDragging.current = true
+    startY.current = e.clientY
+    lastY.current = e.clientY
+    lastT.current = performance.now()
+    velocity.current = 0
+    e.currentTarget.setPointerCapture(e.pointerId)
+    document.body.style.userSelect = 'none'
+  }
 
-    const handleWheel = (e: WheelEvent) => {
-      if (phoneState === 'app') {
-        const pinchOut = e.ctrlKey && e.deltaY < 0
-        const wheelUp = !e.ctrlKey && e.deltaY < -10
-        if (pinchOut || wheelUp) {
-          e.preventDefault()
-          e.stopPropagation()
+  const onBarPointerMove = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!isDragging.current) return
+    const delta = startY.current - e.clientY // positive = upward
+    let prog: number
+    if (delta >= 0) {
+      prog = delta / DRAG_THRESHOLD
+    } else {
+      // Rubber-band: only 30% of downward delta, capped at -15px past origin
+      const limited = Math.max(delta * 0.3, -15)
+      prog = limited / DRAG_THRESHOLD
+    }
+    progress.set(prog)
+
+    const now = performance.now()
+    const dt = now - lastT.current
+    if (dt > 0) {
+      velocity.current = (lastY.current - e.clientY) / dt
+    }
+    lastY.current = e.clientY
+    lastT.current = now
+  }
+
+  const onBarPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
+    if (!isDragging.current) return
+    isDragging.current = false
+    try {
+      e.currentTarget.releasePointerCapture(e.pointerId)
+    } catch {
+      // pointer was already released
+    }
+    document.body.style.userSelect = ''
+
+    const delta = startY.current - e.clientY
+    const commit = delta >= DRAG_THRESHOLD || velocity.current > FLICK_VELOCITY
+
+    if (commit) {
+      animate(progress, 1.5, {
+        ...COMMIT_SPRING,
+        onComplete: () => {
           setPhoneState('home')
-        }
-      } else if (phoneState === 'home') {
-        const pinchIn = e.ctrlKey && e.deltaY > 0
-        if (pinchIn) {
-          e.preventDefault()
-          e.stopPropagation()
-          setPhoneState('app')
-        }
-        // Any other wheel — let it bubble so the page slideshow can advance.
-      }
+          progress.set(0)
+        },
+      })
+    } else {
+      animate(progress, 0, COMMIT_SPRING)
     }
+  }
 
-    el.addEventListener('wheel', handleWheel, { passive: false })
-    return () => el.removeEventListener('wheel', handleWheel)
-  }, [phoneState])
+  const launchApp = () => {
+    progress.set(0)
+    setPhoneState('app')
+  }
 
   return (
     <SectionShell
@@ -304,21 +402,45 @@ export default function Section3Device({
                       <IconBattery />
                     </span>
                   </div>
-                  <AnimatePresence mode="popLayout" initial={false}>
-                    {phoneState === 'app' ? (
-                      <motion.div
-                        key="app-view"
-                        layoutId="loravo-app"
-                        transition={LAUNCH_SPRING}
-                        className="phone-app-view"
-                        style={{ position: 'absolute', inset: 0 }}
+                  <div className="ios-screen-viewport">
+                    <div
+                      className="ios-screen-fit"
+                      style={{
+                        width: SCREEN_VIEWPORT.w,
+                        height: SCREEN_VIEWPORT.h,
+                        marginLeft: -SCREEN_VIEWPORT.w / 2,
+                        transform: `scale(${vpScale})`,
+                      }}
+                    >
+                      {/* Home screen always rendered behind */}
+                      <div
+                        className="ios-home-layer"
+                        style={{
+                          pointerEvents: phoneState === 'home' ? 'auto' : 'none',
+                        }}
                       >
-                        <motion.div
-                          initial={{ opacity: 0 }}
-                          animate={{ opacity: 1, transition: { duration: 0.35, delay: 0.15 } }}
-                          exit={{ opacity: 0, filter: 'blur(8px)', transition: { duration: 0.45, ease: 'easeOut' } }}
-                          style={{ width: '100%', height: '100%' }}
-                        >
+                        <PhoneHomeScreen onLaunchApp={launchApp} />
+                      </div>
+
+                      {/* App view conditionally on top, with drag transforms */}
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {phoneState === 'app' && (
+                          <motion.div
+                            key="app-view"
+                            layoutId="loravo-app"
+                            transition={LAUNCH_SPRING}
+                            className="phone-app-view"
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              y: dragY,
+                              scale: dragScale,
+                              opacity: dragOpacity,
+                              borderRadius: dragRadius,
+                              overflow: 'hidden',
+                              background: '#000',
+                            }}
+                          >
                   <PhoneCarousel
                     screens={[
                       <div key="cc" className="command-center-content">
@@ -447,27 +569,20 @@ export default function Section3Device({
                       </div>,
                     ]}
                   />
-                        </motion.div>
-                      </motion.div>
-                    ) : (
-                      <motion.div
-                        key="home-view"
-                        initial={{ opacity: 0 }}
-                        animate={{ opacity: 1, transition: { duration: 0.35, ease: 'easeOut' } }}
-                        exit={{ opacity: 0, transition: { duration: 0.25, ease: 'easeOut' } }}
-                        style={{ position: 'absolute', inset: 0 }}
-                      >
-                        <PhoneHomeScreen
-                          onLaunchApp={() => setPhoneState('app')}
-                        />
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                  <button
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
+                    </div>
+                  </div>
+                  <motion.button
                     type="button"
                     className="home-indicator"
-                    onClick={() => setPhoneState('home')}
-                    aria-label="Go to home screen"
+                    style={{ x: '-50%', scaleY: barScaleY }}
+                    onPointerDown={onBarPointerDown}
+                    onPointerMove={onBarPointerMove}
+                    onPointerUp={onBarPointerUp}
+                    onPointerCancel={onBarPointerUp}
+                    aria-label="Drag up to leave the app"
                   />
                 </div>
               </div>

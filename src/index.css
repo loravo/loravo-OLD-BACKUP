@@ -736,20 +736,27 @@ a {
   position: absolute !important;
   bottom: 8px !important;
   left: 50% !important;
-  transform: translateX(-50%) !important;
+  /* horizontal centering applied via framer-motion x: '-50%' so scaleY composes */
   width: 110px !important;
   height: 5px !important;
   background: rgba(255, 255, 255, 0.55) !important;
   border: none !important;
   border-radius: 999px !important;
   z-index: 100 !important;
-  cursor: pointer !important;
+  cursor: grab !important;
   padding: 0 !important;
+  transform-origin: center !important;
+  touch-action: none !important;
   transition: background 0.2s ease;
 }
 
 .home-indicator:hover {
   background: rgba(255, 255, 255, 0.75) !important;
+}
+
+.home-indicator:active {
+  cursor: grabbing !important;
+  background: rgba(255, 255, 255, 0.85) !important;
 }
 
 /* --- Swipeable carousel inside the phone screen --- */
@@ -2101,4 +2108,44 @@ a {
   display: block;
   width: 100%;
   height: 100%;
+}
+
+/* ============================================================
+   SCREEN VIEWPORT — fixed 270×596 iOS layout, scaled to fit
+   ============================================================ */
+
+.ios-screen-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  z-index: 5;
+}
+
+.ios-screen-fit {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform-origin: top center;
+  /* width, height, marginLeft (= -width/2 to centre), and transform: scale()
+     are supplied inline by Section3Device. */
+}
+
+/* Both home and app layers live inside .ios-screen-fit and fill it */
+.ios-home-layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.phone-app-view,
+.phone-app-layer {
+  background: #000;
+}
+
+/* Override iOS-home positioning since it's now inside the viewport */
+.ios-screen-fit .ios-home {
+  position: absolute;
+  inset: 0;
 }
