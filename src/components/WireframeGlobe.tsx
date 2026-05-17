@@ -1,98 +1,18 @@
 import { Suspense, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { OrbitControls, useTexture } from '@react-three/drei'
+import { useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 
-type Hub = { name: string; lat: number; lng: number }
-
-const HUBS: Hub[] = [
-  { name: 'New York', lat: 40.7128, lng: -74.006 },
-  { name: 'London', lat: 51.5074, lng: -0.1278 },
-  { name: 'Tokyo', lat: 35.6762, lng: 139.6503 },
-  { name: 'Singapore', lat: 1.3521, lng: 103.8198 },
-  { name: 'Dubai', lat: 25.2048, lng: 55.2708 },
-  { name: 'Hong Kong', lat: 22.3193, lng: 114.1694 },
-  { name: 'Zurich', lat: 47.3769, lng: 8.5417 },
-  { name: 'San Francisco', lat: 37.7749, lng: -122.4194 },
-]
-
 const RADIUS = 1.85
-const LINE_COLOR = '#E8E8EC'
-
-function latLngToVec3(lat: number, lng: number, radius: number): THREE.Vector3 {
-  const phi = (90 - lat) * (Math.PI / 180)
-  const theta = (lng + 180) * (Math.PI / 180)
-  return new THREE.Vector3(
-    -radius * Math.sin(phi) * Math.cos(theta),
-    radius * Math.cos(phi),
-    radius * Math.sin(phi) * Math.sin(theta),
-  )
-}
-
-function buildLatitudeLines(radius: number, latLines: number): THREE.Line[] {
-  const lines: THREE.Line[] = []
-  const segments = 96
-  for (let i = 1; i < latLines; i++) {
-    const phi = (Math.PI * i) / latLines
-    const ringR = radius * Math.sin(phi)
-    const y = radius * Math.cos(phi)
-    const points: THREE.Vector3[] = []
-    for (let j = 0; j <= segments; j++) {
-      const theta = (Math.PI * 2 * j) / segments
-      points.push(
-        new THREE.Vector3(ringR * Math.cos(theta), y, ringR * Math.sin(theta)),
-      )
-    }
-    const isEquator = i === Math.floor(latLines / 2)
-    const geometry = new THREE.BufferGeometry().setFromPoints(points)
-    const material = new THREE.LineBasicMaterial({
-      color: LINE_COLOR,
-      transparent: true,
-      opacity: isEquator ? 0.55 : 0.22,
-    })
-    lines.push(new THREE.Line(geometry, material))
-  }
-  return lines
-}
-
-function buildLongitudeLines(radius: number, lngLines: number): THREE.Line[] {
-  const lines: THREE.Line[] = []
-  const segments = 96
-  for (let i = 0; i < lngLines; i++) {
-    const theta = (Math.PI * 2 * i) / lngLines
-    const points: THREE.Vector3[] = []
-    for (let j = 0; j <= segments; j++) {
-      const phi = (Math.PI * j) / segments
-      points.push(
-        new THREE.Vector3(
-          radius * Math.sin(phi) * Math.cos(theta),
-          radius * Math.cos(phi),
-          radius * Math.sin(phi) * Math.sin(theta),
-        ),
-      )
-    }
-    const isPrime = i === 0
-    const geometry = new THREE.BufferGeometry().setFromPoints(points)
-    const material = new THREE.LineBasicMaterial({
-      color: LINE_COLOR,
-      transparent: true,
-      opacity: isPrime ? 0.42 : 0.2,
-    })
-    lines.push(new THREE.Line(geometry, material))
-  }
-  return lines
-}
-
-type HubGeom = {
-  pos: THREE.Vector3
-  rotation: [number, number, number]
-}
+const ROTATION_SPEED = 0.02
+const GLOBE_OFFSET: [number, number, number] = [2.0, -2.0, 0]
+const ATMOSPHERE_COLOR = '#CFEFFF'
 
 function EarthBase({ radius }: { radius: number }) {
   const earthTexture = useTexture('/textures/earth_night.jpg')
   return (
     <mesh>
-      <sphereGeometry args={[radius * 0.985, 64, 64]} />
+      <sphereGeometry args={[radius, 64, 64]} />
       <meshStandardMaterial
         color="#000000"
         emissive="#E8E8EC"
@@ -104,34 +24,128 @@ function EarthBase({ radius }: { radius: number }) {
   )
 }
 
-function GlobeScene() {
+const ATMOSPHERE_VERTEX = `
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    vNormal = normalize(normalMatrix * normal);
+    vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+    vViewDir = normalize(-mvPos.xyz);
+    gl_Position = projectionMatrix * mvPos;
+  }
+`
+
+const ATMOSPHERE_FRAGMENT = `
+  uniform vec3 glowColor;
+  uniform float power;
+  uniform float intensity;
+  varying vec3 vNormal;
+  varying vec3 vViewDir;
+  void main() {
+    float fresnel = pow(1.0 - max(dot(vNormal, vViewDir), 0.0), power);
+    float alpha = fresnel * intensity;
+    gl_FragColor = vec4(glowColor * alpha, alpha);
+  }
+`
+
+function AtmosphereRim({ radius }: { radius: number }) {
+  const uniforms = useMemo(
+    () => ({
+      glowColor: { value: new THREE.Color(ATMOSPHERE_COLOR) },
+      power: { value: 3.0 },
+      intensity: { value: 0.4 },
+    }),
+    [],
+  )
+  return (
+    <mesh>
+      <sphereGeometry args={[radius * 1.06, 64, 64]} />
+      <shaderMaterial
+        vertexShader={ATMOSPHERE_VERTEX}
+        fragmentShader={ATMOSPHERE_FRAGMENT}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        side={THREE.BackSide}
+      />
+    </mesh>
+  )
+}
+
+function makeStarField(count: number, radius: number, seed: number) {
+  const positions = new Float32Array(count * 3)
+  let s = seed + 1
+  const rand = () => {
+    s = (s * 9301 + 49297) % 233280
+    return s / 233280
+  }
+  for (let i = 0; i < count; i++) {
+    const u = rand()
+    const v = rand()
+    const theta = 2 * Math.PI * u
+    const phi = Math.acos(2 * v - 1)
+    const r = radius * (0.85 + 0.15 * rand())
+    positions[i * 3] = r * Math.sin(phi) * Math.cos(theta)
+    positions[i * 3 + 1] = r * Math.sin(phi) * Math.sin(theta)
+    positions[i * 3 + 2] = r * Math.cos(phi)
+  }
+  const geom = new THREE.BufferGeometry()
+  geom.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  return geom
+}
+
+type StarLayerProps = {
+  count: number
+  radius: number
+  size: number
+  color: string
+  opacity: number
+  rotationSpeed: number
+  seed: number
+}
+
+function StarLayer({
+  count,
+  radius,
+  size,
+  color,
+  opacity,
+  rotationSpeed,
+  seed,
+}: StarLayerProps) {
   const groupRef = useRef<THREE.Group>(null)
-
-  const latLines = useMemo(() => buildLatitudeLines(RADIUS, 9), [])
-  const lngLines = useMemo(() => buildLongitudeLines(RADIUS, 18), [])
-
-  // Precompute each ring's rotation so its +Z faces outward from sphere center
-  // (replaces the brief's non-functional `lookAt` JSX prop).
-  const cityHubs = useMemo<HubGeom[]>(() => {
-    const orienter = new THREE.Object3D()
-    return HUBS.map((h) => {
-      const pos = latLngToVec3(h.lat, h.lng, RADIUS)
-      orienter.position.copy(pos)
-      orienter.lookAt(0, 0, 0)
-      return {
-        pos,
-        rotation: [
-          orienter.rotation.x,
-          orienter.rotation.y,
-          orienter.rotation.z,
-        ],
-      }
-    })
-  }, [])
-
+  const geometry = useMemo(
+    () => makeStarField(count, radius, seed),
+    [count, radius, seed],
+  )
   useFrame(({ clock }) => {
     if (groupRef.current) {
-      groupRef.current.rotation.y = clock.getElapsedTime() * 0.05
+      groupRef.current.rotation.y = clock.getElapsedTime() * rotationSpeed
+    }
+  })
+  return (
+    <group ref={groupRef}>
+      <points geometry={geometry}>
+        <pointsMaterial
+          color={color}
+          size={size}
+          sizeAttenuation
+          transparent
+          opacity={opacity}
+          depthWrite={false}
+        />
+      </points>
+    </group>
+  )
+}
+
+function GlobeScene() {
+  const planetRef = useRef<THREE.Group>(null)
+
+  useFrame(({ clock }) => {
+    if (planetRef.current) {
+      planetRef.current.rotation.y = clock.getElapsedTime() * ROTATION_SPEED
     }
   })
 
@@ -139,43 +153,33 @@ function GlobeScene() {
     <>
       <ambientLight intensity={0.6} />
 
-      <group ref={groupRef}>
-        <EarthBase radius={RADIUS} />
-
-        {latLines.map((line, i) => (
-          <primitive key={`lat-${i}`} object={line} />
-        ))}
-        {lngLines.map((line, i) => (
-          <primitive key={`lng-${i}`} object={line} />
-        ))}
-
-        {cityHubs.map(({ pos, rotation }, i) => (
-          <group key={`hub-${i}`} position={pos}>
-            <mesh>
-              <sphereGeometry args={[0.034, 16, 16]} />
-              <meshBasicMaterial color="#FFFFFF" />
-            </mesh>
-            <mesh rotation={rotation}>
-              <ringGeometry args={[0.048, 0.066, 32]} />
-              <meshBasicMaterial
-                color={LINE_COLOR}
-                transparent
-                opacity={0.45}
-                side={THREE.DoubleSide}
-              />
-            </mesh>
-          </group>
-        ))}
-      </group>
-
-      <OrbitControls
-        enableZoom={false}
-        enablePan={false}
-        enableRotate
-        rotateSpeed={0.4}
-        enableDamping
-        dampingFactor={0.08}
+      {/* Far layer — dim, dense, small, very slow drift */}
+      <StarLayer
+        count={1200}
+        radius={80}
+        size={0.18}
+        color="#9aa3b2"
+        opacity={0.55}
+        rotationSpeed={ROTATION_SPEED * 0.4}
+        seed={11}
       />
+      {/* Near layer — brighter, sparser, larger, even slower drift (per brief) */}
+      <StarLayer
+        count={300}
+        radius={40}
+        size={0.35}
+        color="#FFFFFF"
+        opacity={0.9}
+        rotationSpeed={ROTATION_SPEED * 0.12}
+        seed={37}
+      />
+
+      <group position={GLOBE_OFFSET}>
+        <group ref={planetRef}>
+          <EarthBase radius={RADIUS} />
+        </group>
+        <AtmosphereRim radius={RADIUS} />
+      </group>
     </>
   )
 }
@@ -190,7 +194,7 @@ export default function WireframeGlobe(_props: Props) {
       camera={{ position: [0, 0, 5.8], fov: 38 }}
       gl={{ antialias: true, alpha: true }}
       dpr={[1, 2]}
-      style={{ background: 'transparent' }}
+      style={{ background: 'transparent', cursor: 'default' }}
     >
       <Suspense fallback={null}>
         <GlobeScene />
