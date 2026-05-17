@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   animate,
+  AnimatePresence,
   motion,
   useMotionValue,
   useTransform,
@@ -30,6 +31,15 @@ const COMMIT_SPRING = {
   type: 'spring' as const,
   stiffness: 220,
   damping: 26,
+}
+
+// iOS-feeling launch (icon → app and back). Spring chosen per spec — quick but
+// not bouncy. Drives the layoutId-shared transform between the Loravo icon and
+// the full app view.
+const LAYOUT_SPRING = {
+  type: 'spring' as const,
+  stiffness: 200,
+  damping: 28,
 }
 
 type Props = {
@@ -210,9 +220,6 @@ export default function Section3Device({
   interactive,
 }: Props) {
   const [phoneState, setPhoneState] = useState<PhoneState>('app')
-  // Tracks whether the app layer has completed its fade-in (becomes
-  // interactive only when opacity reaches 1, per spec).
-  const [appReady, setAppReady] = useState(true)
   const phoneScreenRef = useRef<HTMLDivElement>(null)
 
   // === Drag-up-the-bar gesture ===
@@ -270,29 +277,10 @@ export default function Section3Device({
     }
   }, [state, progress])
 
-  // Animate progress when phoneState changes from outside the drag (Loravo
-  // icon click). progress = 0 ⇒ app visible, progress = 1.5 ⇒ app gone.
-  // We never reset progress after a drag-commit; it stays at 1.5 so the
-  // always-mounted app layer remains invisible.
-  // appReady gates pointer-events: false during the launch fade-in, true once
-  // opacity reaches 1.
-  useEffect(() => {
-    if (phoneState !== 'app') {
-      setAppReady(false)
-      return
-    }
-    // If we're already at the target (initial mount), just mark interactive.
-    if (progress.get() === 0) {
-      setAppReady(true)
-      return
-    }
-    setAppReady(false)
-    const controls = animate(progress, 0, {
-      ...LAUNCH_SPRING,
-      onComplete: () => setAppReady(true),
-    })
-    return () => controls.stop()
-  }, [phoneState, progress])
+  // Launch is now driven by AnimatePresence + layoutId (no manual fade-in
+  // sequence). The motion-value drag transforms must be neutral during that
+  // layoutId animation so they don't multiply on top of the layout transform —
+  // we reset progress to 0 the instant the app mounts.
 
   const onBarPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (phoneState !== 'app') return
@@ -341,14 +329,14 @@ export default function Section3Device({
     const commit = delta >= DRAG_THRESHOLD || velocity.current > FLICK_VELOCITY
 
     if (commit) {
-      // Immediately mark non-interactive so clicks fall through to home as
-      // soon as the user lets go.
-      setAppReady(false)
       animate(progress, 1.5, {
         ...COMMIT_SPRING,
         onComplete: () => {
+          // App unmounts via AnimatePresence; layoutId animates it back to the
+          // Loravo icon's position. The motion-value transforms (scale 0.6 +
+          // opacity 0) are still applied — opacity 0 hides the visual residue
+          // during the layoutId collapse.
           setPhoneState('home')
-          // progress stays at 1.5 — app layer remains invisible until launchApp
         },
       })
     } else {
@@ -357,7 +345,9 @@ export default function Section3Device({
   }
 
   const launchApp = () => {
-    // setPhoneState triggers the effect that animates progress 1.5 → 0
+    // Reset drag transforms instantly so the layoutId expansion isn't fighting
+    // a scale 0.6 / opacity 0 from the previous commit.
+    progress.set(0)
     setPhoneState('app')
   }
 
@@ -444,7 +434,6 @@ export default function Section3Device({
                 <span className="phone-btn phone-btn-vol-down" aria-hidden="true" />
                 <span className="phone-btn phone-btn-power" aria-hidden="true" />
                 <div className="phone-screen" ref={phoneScreenRef}>
-                  <div className="dynamic-island" aria-hidden="true" />
                   <div className="cc-statusbar" aria-hidden="true">
                     <span className="cc-time">9:41</span>
                     <span className="cc-status-icons">
@@ -463,7 +452,12 @@ export default function Section3Device({
                         transform: `scale(${vpScale})`,
                       }}
                     >
-                      {/* Layer 1 — Home screen, always rendered, opaque */}
+                      {/* Dynamic Island lives at viewport level so it scales
+                          with the iOS layout AND sits above both home + app */}
+                      <div className="dynamic-island" aria-hidden="true" />
+                      {/* Layer 1 — Home screen, always rendered, opaque.
+                          Loravo icon drops its layoutId while app is mounted
+                          so the shared-element transition has a single owner. */}
                       <div
                         className="ios-home-layer"
                         style={{
@@ -471,27 +465,34 @@ export default function Section3Device({
                           zIndex: 1,
                         }}
                       >
-                        <PhoneHomeScreen onLaunchApp={launchApp} />
+                        <PhoneHomeScreen
+                          onLaunchApp={launchApp}
+                          showLaunchLayoutId={phoneState === 'home'}
+                        />
                       </div>
 
-                      {/* Layer 2 — Loravo app, always mounted; visibility +
-                          pointer-events flip cleanly at the fade boundaries. */}
-                      <motion.div
-                        className="phone-app-view"
-                        style={{
-                          position: 'absolute',
-                          inset: 0,
-                          zIndex: 2,
-                          y: dragY,
-                          scale: dragScale,
-                          opacity: dragOpacity,
-                          borderRadius: dragRadius,
-                          overflow: 'hidden',
-                          backgroundColor: '#000',
-                          visibility: phoneState === 'home' ? 'hidden' : 'visible',
-                          pointerEvents: appReady ? 'auto' : 'none',
-                        }}
-                      >
+                      {/* Layer 2 — Loravo app, conditionally mounted so
+                          layoutId animates icon ↔ app via Framer's shared
+                          layout system. */}
+                      <AnimatePresence mode="popLayout" initial={false}>
+                        {phoneState === 'app' && (
+                          <motion.div
+                            key="app-view"
+                            layoutId="loravo-app"
+                            transition={LAYOUT_SPRING}
+                            className="phone-app-view"
+                            style={{
+                              position: 'absolute',
+                              inset: 0,
+                              zIndex: 2,
+                              y: dragY,
+                              scale: dragScale,
+                              opacity: dragOpacity,
+                              borderRadius: dragRadius,
+                              overflow: 'hidden',
+                              backgroundColor: '#000',
+                            }}
+                          >
                   <PhoneCarousel
                     screens={[
                       <div key="cc" className="command-center-content">
@@ -620,7 +621,9 @@ export default function Section3Device({
                       </div>,
                     ]}
                   />
-                      </motion.div>
+                          </motion.div>
+                        )}
+                      </AnimatePresence>
                     </div>
                   </div>
                   <motion.button

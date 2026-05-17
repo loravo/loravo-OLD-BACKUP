@@ -11,12 +11,15 @@ import {
 
 type Props = {
   onLaunchApp: () => void
+  /** False while the app is mounted — drops layoutId so Framer has a single
+   *  owner for the shared-element transition. */
+  showLaunchLayoutId: boolean
 }
 
 const LAUNCH_SPRING = {
   type: 'spring' as const,
-  stiffness: 110,
-  damping: 22,
+  stiffness: 200,
+  damping: 28,
 }
 
 // === Custom inline icon glyphs (where react-icons lacks a faithful match) ===
@@ -215,7 +218,10 @@ function AppTile({
   )
 }
 
-export default function PhoneHomeScreen({ onLaunchApp }: Props) {
+export default function PhoneHomeScreen({
+  onLaunchApp,
+  showLaunchLayoutId,
+}: Props) {
   return (
     <div className="ios-home">
       <div className="ios-wallpaper" aria-hidden="true" />
@@ -309,11 +315,13 @@ export default function PhoneHomeScreen({ onLaunchApp }: Props) {
             <GlyphPodcasts />
           </AppTile>
 
-          {/* Loravo — the interactive tile */}
+          {/* Loravo — the interactive tile. layoutId only present while the
+              app is unmounted, so Framer has exactly one element per id. */}
           <motion.button
             type="button"
-            layoutId="loravo-app"
-            transition={LAUNCH_SPRING}
+            {...(showLaunchLayoutId
+              ? { layoutId: 'loravo-app', transition: LAUNCH_SPRING }
+              : {})}
             className="ios-app ios-app-loravo"
             onClick={onLaunchApp}
             aria-label="Open Loravo"
