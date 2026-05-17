@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react'
 import SectionShell, { type SectionState } from './SectionShell'
 
-const Earth = lazy(() => import('../Earth'))
+const WireframeGlobe = lazy(() => import('../WireframeGlobe'))
 
 type Props = {
   state: SectionState
@@ -47,7 +47,7 @@ export default function Section1Opening({
       </div>
       <div className="opening-right" aria-hidden="true">
         <Suspense fallback={null}>
-          <Earth animating={heroAnimating} />
+          <WireframeGlobe animating={heroAnimating} />
         </Suspense>
       </div>
     </SectionShell>
