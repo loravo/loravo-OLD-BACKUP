@@ -1,6 +1,6 @@
-import { useMemo, useRef } from 'react'
+import { Suspense, useMemo, useRef } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { OrbitControls } from '@react-three/drei'
+import { OrbitControls, useTexture } from '@react-three/drei'
 import * as THREE from 'three'
 
 type Hub = { name: string; lat: number; lng: number }
@@ -16,7 +16,7 @@ const HUBS: Hub[] = [
   { name: 'San Francisco', lat: 37.7749, lng: -122.4194 },
 ]
 
-const RADIUS = 2.2
+const RADIUS = 1.85
 const LINE_COLOR = '#E8E8EC'
 
 function latLngToVec3(lat: number, lng: number, radius: number): THREE.Vector3 {
@@ -48,7 +48,7 @@ function buildLatitudeLines(radius: number, latLines: number): THREE.Line[] {
     const material = new THREE.LineBasicMaterial({
       color: LINE_COLOR,
       transparent: true,
-      opacity: isEquator ? 0.7 : 0.32,
+      opacity: isEquator ? 0.55 : 0.22,
     })
     lines.push(new THREE.Line(geometry, material))
   }
@@ -76,7 +76,7 @@ function buildLongitudeLines(radius: number, lngLines: number): THREE.Line[] {
     const material = new THREE.LineBasicMaterial({
       color: LINE_COLOR,
       transparent: true,
-      opacity: isPrime ? 0.55 : 0.28,
+      opacity: isPrime ? 0.42 : 0.2,
     })
     lines.push(new THREE.Line(geometry, material))
   }
@@ -86,6 +86,22 @@ function buildLongitudeLines(radius: number, lngLines: number): THREE.Line[] {
 type HubGeom = {
   pos: THREE.Vector3
   rotation: [number, number, number]
+}
+
+function EarthBase({ radius }: { radius: number }) {
+  const earthTexture = useTexture('/textures/earth_night.jpg')
+  return (
+    <mesh>
+      <sphereGeometry args={[radius * 0.985, 64, 64]} />
+      <meshStandardMaterial
+        color="#000000"
+        emissive="#E8E8EC"
+        emissiveMap={earthTexture}
+        emissiveIntensity={0.85}
+        toneMapped={false}
+      />
+    </mesh>
+  )
 }
 
 function GlobeScene() {
@@ -124,6 +140,8 @@ function GlobeScene() {
       <ambientLight intensity={0.6} />
 
       <group ref={groupRef}>
+        <EarthBase radius={RADIUS} />
+
         {latLines.map((line, i) => (
           <primitive key={`lat-${i}`} object={line} />
         ))}
@@ -134,11 +152,11 @@ function GlobeScene() {
         {cityHubs.map(({ pos, rotation }, i) => (
           <group key={`hub-${i}`} position={pos}>
             <mesh>
-              <sphereGeometry args={[0.038, 16, 16]} />
+              <sphereGeometry args={[0.034, 16, 16]} />
               <meshBasicMaterial color="#FFFFFF" />
             </mesh>
             <mesh rotation={rotation}>
-              <ringGeometry args={[0.055, 0.075, 32]} />
+              <ringGeometry args={[0.048, 0.066, 32]} />
               <meshBasicMaterial
                 color={LINE_COLOR}
                 transparent
@@ -169,12 +187,14 @@ type Props = {
 export default function WireframeGlobe(_props: Props) {
   return (
     <Canvas
-      camera={{ position: [0, 0, 6.5], fov: 38 }}
+      camera={{ position: [0, 0, 5.8], fov: 38 }}
       gl={{ antialias: true, alpha: true }}
       dpr={[1, 2]}
       style={{ background: 'transparent' }}
     >
-      <GlobeScene />
+      <Suspense fallback={null}>
+        <GlobeScene />
+      </Suspense>
     </Canvas>
   )
 }
