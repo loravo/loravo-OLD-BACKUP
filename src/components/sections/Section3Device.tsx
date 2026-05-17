@@ -238,6 +238,7 @@ export default function Section3Device({
         style={{ ['--reveal-delay' as string]: '0.85s' }}
         aria-hidden="true"
       >
+        <div className="phone-contact-shadow" />
         <div className="phone-float">
           <PhoneTilt>
             <div className="phone-container">
@@ -366,16 +367,17 @@ export default function Section3Device({
 
                       </div>,
                       <div
-                        key="p1"
-                        className="phone-screen-placeholder"
+                        key="signal"
+                        className="screen-priority-signal"
                       >
-                        Drop screen 2 here
-                      </div>,
-                      <div
-                        key="p2"
-                        className="phone-screen-placeholder"
-                      >
-                        Drop screen 3 here
+                        <span className="ps-label">Priority Signal</span>
+                        <p className="ps-line">
+                          Markets shifting.
+                          <br />
+                          You should read this.
+                        </p>
+                        <span className="ps-divider" aria-hidden="true" />
+                        <span className="ps-meta">09:41 · Live</span>
                       </div>,
                     ]}
                   />
