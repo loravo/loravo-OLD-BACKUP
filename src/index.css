@@ -1778,7 +1778,7 @@ a {
   line-height: 1.1;
 }
 
-/* 2x2 app quad */
+/* 2x2 app quad — each cell is a full .ios-icon */
 .ios-quad-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -1786,65 +1786,33 @@ a {
   gap: 6px;
 }
 
-.ios-quad-icon {
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: #fff;
-  font-weight: 700;
-  font-size: 11px;
-  position: relative;
-  overflow: hidden;
+.ios-quad-grid .ios-icon {
+  width: 100%;
+  height: 100%;
+  max-width: none;
 }
 
-.ios-quad-facetime {
-  background: linear-gradient(135deg, #34c759, #2ea34a);
-}
-
-.ios-quad-calendar {
-  background: #fff;
-  color: #ff3b30;
+.ios-icon-cal-quad {
+  background: #fff !important;
   flex-direction: column;
-  gap: 0;
+  gap: 1px;
+  padding: 6px 0 4px;
 }
 
 .ios-quad-cal-day {
-  font-size: 6px;
+  font-size: 8px;
   font-weight: 700;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-}
-
-.ios-quad-cal-date {
-  font-size: 16px;
-  font-weight: 700;
-  color: #111;
+  color: #ff3b30;
   line-height: 1;
 }
 
-.ios-quad-photos {
-  background:
-    conic-gradient(
-      from 0deg,
-      #ff3b30,
-      #ff9500,
-      #ffcc00,
-      #34c759,
-      #5ac8fa,
-      #007aff,
-      #af52de,
-      #ff3b30
-    );
-}
-
-.ios-quad-camera {
-  background: linear-gradient(135deg, #2c2c2e, #1c1c1e);
-  color: rgba(255, 255, 255, 0.85);
-}
-
-.ios-quad-camera-glyph {
-  font-size: 14px;
+.ios-quad-cal-date {
+  font-size: 22px;
+  font-weight: 700;
+  color: #1c1c1e;
+  line-height: 1;
 }
 
 /* Weather widget */
@@ -1937,57 +1905,106 @@ a {
   pointer-events: none;
 }
 
+/* Universal iOS icon — 56×56 default, 22% radius, glass + drop shadow */
 .ios-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
+  width: 56px;
+  height: 56px;
+  border-radius: 22%;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #fff;
-  font-weight: 700;
-  font-size: 16px;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  position: relative;
+  overflow: hidden;
+  box-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* App grid icons fill their cell (responsive) */
+.ios-app-grid .ios-icon {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  max-width: 56px;
+}
+
+/* SVG glyph inside an icon */
+.ios-glyph {
+  width: 60%;
+  height: 60%;
+}
+.ios-glyph.ios-glyph-fill {
+  width: 100%;
+  height: 100%;
+}
+
+.ios-icon-facetime {
+  background: linear-gradient(180deg, #34c759 0%, #30d158 100%);
+}
+
+.ios-icon-photos {
+  background: #fff;
+}
+
+.ios-icon-camera {
+  background: #1c1c1e;
 }
 
 .ios-icon-mail {
-  background: linear-gradient(180deg, #4ea7ff, #1c8aff);
+  background: linear-gradient(180deg, #4ea7ff 0%, #007aff 100%);
 }
 
 .ios-icon-notes {
-  background: linear-gradient(180deg, #fff6c8, #ffe27a);
-  color: #b88a00;
+  background: #fff;
+  padding: 0;
 }
 
 .ios-icon-reminders {
   background: #fff;
-  color: #ff3b30;
-  font-size: 20px;
 }
 
 .ios-icon-clock {
-  background: #000;
-  color: #fff;
+  background: #fff;
 }
 
 .ios-icon-news {
   background: #fff;
+}
+
+.ios-news-N {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-weight: 900;
+  font-size: 32px;
   color: #ff3b30;
-  font-family: Georgia, serif;
-  font-style: italic;
-  font-size: 22px;
+  line-height: 1;
 }
 
 .ios-icon-tv {
   background: #000;
-  color: #fff;
-  font-size: 11px;
+}
+
+.ios-tv-text {
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui,
+    sans-serif;
   font-weight: 700;
-  letter-spacing: 0.05em;
+  font-size: 20px;
+  color: #fff;
+  letter-spacing: -0.02em;
+  display: inline-flex;
+  align-items: flex-start;
+}
+
+.ios-tv-text sup {
+  font-size: 0.55em;
+  font-weight: 700;
+  margin-left: 1px;
+  margin-top: 0.05em;
 }
 
 .ios-icon-podcasts {
-  background: linear-gradient(135deg, #d04dee, #8a3edc);
+  background: linear-gradient(135deg, #d04dee 0%, #af52de 100%);
 }
 
 /* Loravo app icon — interactive */
@@ -1997,27 +2014,27 @@ a {
 
 .ios-icon-loravo {
   background: #0a0a0a;
-  border: 1px solid rgba(212, 168, 90, 0.15);
+  border: 1px solid rgba(212, 168, 90, 0.18);
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   animation: loravoBreath 3.2s ease-in-out infinite;
 }
 
 .ios-icon-loravo-dot {
-  width: 5px;
-  height: 5px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
   background: var(--gold);
-  box-shadow: 0 0 5px rgba(212, 168, 90, 0.7);
+  box-shadow: 0 0 6px rgba(212, 168, 90, 0.7);
 }
 
 .ios-icon-loravo-wm {
-  font-size: 5px;
+  font-size: 7px;
   font-weight: 700;
-  letter-spacing: 0.18em;
+  letter-spacing: 0.2em;
   color: var(--gold);
 }
 
@@ -2034,10 +2051,15 @@ a {
 }
 
 .ios-app-label {
-  font-size: 9px;
+  font-size: 11px;
+  font-weight: 400;
+  font-family:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui,
+    sans-serif;
   color: #fff;
   text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-  line-height: 1;
+  line-height: 1.15;
+  margin-top: 2px;
 }
 
 /* Search pill */
@@ -2062,45 +2084,39 @@ a {
   opacity: 0.9;
 }
 
-/* Dock */
+/* Dock — 4 icons, no labels, frosted glass background */
 .ios-dock {
   margin-top: auto;
   background: rgba(255, 255, 255, 0.18);
   backdrop-filter: blur(22px);
   -webkit-backdrop-filter: blur(22px);
-  border-radius: 22px;
-  padding: 8px 10px;
+  border-radius: 28px;
+  padding: 10px 12px;
   display: flex;
   justify-content: space-around;
-  gap: 6px;
+  gap: 8px;
 }
 
-.ios-dock-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 18px;
-  color: #fff;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+.ios-dock .ios-icon {
+  width: 54px;
+  height: 54px;
+  max-width: 54px;
 }
 
-.ios-dock-phone {
-  background: linear-gradient(180deg, #4ad560, #2ea34a);
+.ios-icon-phone-dock {
+  background: linear-gradient(180deg, #4ad560 0%, #34c759 100%);
 }
 
-.ios-dock-safari {
-  background: linear-gradient(180deg, #4ea7ff, #0a7aff);
+.ios-icon-safari {
+  background: #fff;
 }
 
-.ios-dock-messages {
-  background: linear-gradient(180deg, #4ad560, #2ea34a);
+.ios-icon-messages {
+  background: linear-gradient(180deg, #4ad560 0%, #34c759 100%);
 }
 
-.ios-dock-music {
-  background: linear-gradient(135deg, #ff5e3a, #ff2a68);
+.ios-icon-music {
+  background: linear-gradient(180deg, #ff2d55 0%, #ff375f 100%);
 }
 
 /* phone-app-view wrapper inherits the surrounding stack */

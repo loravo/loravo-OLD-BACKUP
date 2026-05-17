@@ -1,7 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   animate,
-  AnimatePresence,
   motion,
   useMotionValue,
   useTransform,
@@ -242,13 +241,24 @@ export default function Section3Device({
     return () => ro.disconnect()
   }, [])
 
-  // Reset to 'app' whenever the section becomes inactive.
+  // Reset to 'app' whenever the section becomes inactive — predictable re-entry.
   useEffect(() => {
     if (state !== 'active' && state !== 'incoming') {
       setPhoneState('app')
       progress.set(0)
     }
   }, [state, progress])
+
+  // Animate progress smoothly when phoneState changes from outside the drag
+  // (e.g. user clicks the Loravo icon from 'home'). progress = 0 ⇒ app visible,
+  // progress = 1.5 ⇒ app gone. We never reset progress after commit; it stays
+  // at 1.5 while in 'home' so the always-mounted app layer stays invisible.
+  useEffect(() => {
+    if (phoneState === 'app') {
+      const controls = animate(progress, 0, LAUNCH_SPRING)
+      return () => controls.stop()
+    }
+  }, [phoneState, progress])
 
   const onBarPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (phoneState !== 'app') return
@@ -301,7 +311,7 @@ export default function Section3Device({
         ...COMMIT_SPRING,
         onComplete: () => {
           setPhoneState('home')
-          progress.set(0)
+          // progress stays at 1.5 — app layer remains invisible until launchApp
         },
       })
     } else {
@@ -310,7 +320,7 @@ export default function Section3Device({
   }
 
   const launchApp = () => {
-    progress.set(0)
+    // setPhoneState triggers the effect that animates progress 1.5 → 0
     setPhoneState('app')
   }
 
@@ -412,35 +422,33 @@ export default function Section3Device({
                         transform: `scale(${vpScale})`,
                       }}
                     >
-                      {/* Home screen always rendered behind */}
+                      {/* Layer 1 — Home screen, always rendered, opaque */}
                       <div
                         className="ios-home-layer"
                         style={{
                           pointerEvents: phoneState === 'home' ? 'auto' : 'none',
+                          zIndex: 1,
                         }}
                       >
                         <PhoneHomeScreen onLaunchApp={launchApp} />
                       </div>
 
-                      {/* App view conditionally on top, with drag transforms */}
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {phoneState === 'app' && (
-                          <motion.div
-                            key="app-view"
-                            layoutId="loravo-app"
-                            transition={LAUNCH_SPRING}
-                            className="phone-app-view"
-                            style={{
-                              position: 'absolute',
-                              inset: 0,
-                              y: dragY,
-                              scale: dragScale,
-                              opacity: dragOpacity,
-                              borderRadius: dragRadius,
-                              overflow: 'hidden',
-                              background: '#000',
-                            }}
-                          >
+                      {/* Layer 2 — Loravo app, always rendered, opacity-controlled */}
+                      <motion.div
+                        className="phone-app-view"
+                        style={{
+                          position: 'absolute',
+                          inset: 0,
+                          zIndex: 2,
+                          y: dragY,
+                          scale: dragScale,
+                          opacity: dragOpacity,
+                          borderRadius: dragRadius,
+                          overflow: 'hidden',
+                          background: '#000',
+                          pointerEvents: phoneState === 'home' ? 'none' : 'auto',
+                        }}
+                      >
                   <PhoneCarousel
                     screens={[
                       <div key="cc" className="command-center-content">
@@ -569,9 +577,7 @@ export default function Section3Device({
                       </div>,
                     ]}
                   />
-                          </motion.div>
-                        )}
-                      </AnimatePresence>
+                      </motion.div>
                     </div>
                   </div>
                   <motion.button

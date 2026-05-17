@@ -1,4 +1,13 @@
 import { motion } from 'framer-motion'
+import {
+  IoCall,
+  IoCameraOutline,
+  IoChatbubble,
+  IoCompass,
+  IoMail,
+  IoMusicalNote,
+  IoVideocam,
+} from 'react-icons/io5'
 
 type Props = {
   onLaunchApp: () => void
@@ -10,12 +19,199 @@ const LAUNCH_SPRING = {
   damping: 22,
 }
 
+// === Custom inline icon glyphs (where react-icons lacks a faithful match) ===
+
+function GlyphPhotos() {
+  // 6 colored teardrops radiating from center — iOS Photos pinwheel
+  const colors = ['#FF3B30', '#FF9500', '#FFCC00', '#34C759', '#007AFF', '#AF52DE']
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph">
+      {colors.map((c, i) => (
+        <ellipse
+          key={c}
+          cx="30"
+          cy="14"
+          rx="6"
+          ry="13"
+          fill={c}
+          transform={`rotate(${i * 60} 30 30)`}
+          opacity="0.95"
+        />
+      ))}
+    </svg>
+  )
+}
+
+function GlyphNotes() {
+  // White top strip + yellow body with horizontal rules
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph ios-glyph-fill">
+      <rect x="0" y="0" width="60" height="12" fill="#ffffff" />
+      <rect x="0" y="12" width="60" height="48" fill="#FFCC00" />
+      <line x1="6" y1="22" x2="54" y2="22" stroke="#fff" strokeOpacity="0.55" strokeWidth="1" />
+      <line x1="6" y1="32" x2="54" y2="32" stroke="#fff" strokeOpacity="0.55" strokeWidth="1" />
+      <line x1="6" y1="42" x2="54" y2="42" stroke="#fff" strokeOpacity="0.55" strokeWidth="1" />
+      <line x1="6" y1="52" x2="40" y2="52" stroke="#fff" strokeOpacity="0.55" strokeWidth="1" />
+    </svg>
+  )
+}
+
+function GlyphReminders() {
+  // Vertical dot list with horizontal lines next to each
+  const rows = [
+    { y: 14, color: '#FF3B30' },
+    { y: 26, color: '#FF9500' },
+    { y: 38, color: '#007AFF' },
+    { y: 50, color: '#8E8E93' },
+  ]
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph">
+      {rows.map(({ y, color }) => (
+        <g key={y}>
+          <circle cx="14" cy={y} r="3.5" fill={color} />
+          <line
+            x1="22"
+            y1={y}
+            x2="50"
+            y2={y}
+            stroke="#C7C7CC"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+          />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function GlyphClock() {
+  // Analog clock face — black ring, ticks, hands at 10:09
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph">
+      <circle cx="30" cy="30" r="26" fill="#fff" stroke="#000" strokeWidth="2.5" />
+      {/* tick marks at 12/3/6/9 */}
+      <line x1="30" y1="5" x2="30" y2="10" stroke="#000" strokeWidth="2" />
+      <line x1="55" y1="30" x2="50" y2="30" stroke="#000" strokeWidth="2" />
+      <line x1="30" y1="55" x2="30" y2="50" stroke="#000" strokeWidth="2" />
+      <line x1="5" y1="30" x2="10" y2="30" stroke="#000" strokeWidth="2" />
+      {/* hour hand → 10 (≈ -60deg from 12) */}
+      <line
+        x1="30"
+        y1="30"
+        x2="18"
+        y2="22"
+        stroke="#000"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+      />
+      {/* minute hand → 9 ≈ 54deg ≈ 10:09 */}
+      <line
+        x1="30"
+        y1="30"
+        x2="42"
+        y2="13"
+        stroke="#000"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <circle cx="30" cy="30" r="1.8" fill="#FF3B30" />
+    </svg>
+  )
+}
+
+function GlyphPodcasts() {
+  // Three nested white arcs opening upward, with a central dot — broadcast waves
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph">
+      <circle cx="30" cy="30" r="6" fill="#fff" />
+      <path
+        d="M14 36 A20 20 0 0 1 46 36"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3.5"
+        strokeLinecap="round"
+      />
+      <path
+        d="M8 42 A28 28 0 0 1 52 42"
+        fill="none"
+        stroke="#fff"
+        strokeWidth="3"
+        strokeLinecap="round"
+        opacity="0.75"
+      />
+    </svg>
+  )
+}
+
+function GlyphAppStore() {
+  // Stylized "A" formed from three crossing strokes (pencil/brush/ruler vibe)
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph">
+      <path
+        d="M30 14 L18 44"
+        stroke="#fff"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M30 14 L42 44"
+        stroke="#fff"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+      <path
+        d="M22 34 L38 34"
+        stroke="#fff"
+        strokeWidth="4"
+        strokeLinecap="round"
+      />
+    </svg>
+  )
+}
+
+function GlyphSafariCompass() {
+  // Compass face: blue inner with red/white needle crossing center
+  return (
+    <svg viewBox="0 0 60 60" className="ios-glyph">
+      <circle cx="30" cy="30" r="25" fill="#fff" />
+      <circle cx="30" cy="30" r="22" fill="#1B6AC4" />
+      <circle cx="30" cy="30" r="22" fill="none" stroke="#fff" strokeWidth="1.5" />
+      {/* white half of needle */}
+      <polygon points="30,30 27,30 30,12" fill="#fff" />
+      <polygon points="30,30 33,30 30,12" fill="#E5E5EA" />
+      {/* red half of needle */}
+      <polygon points="30,30 27,30 30,48" fill="#FF3B30" />
+      <polygon points="30,30 33,30 30,48" fill="#D2362F" />
+      <circle cx="30" cy="30" r="2" fill="#fff" />
+    </svg>
+  )
+}
+
+// === Reusable app tile ===
+
+function AppTile({
+  name,
+  className,
+  children,
+}: {
+  name: string
+  className: string
+  children: React.ReactNode
+}) {
+  return (
+    <div className="ios-app ios-app-static" aria-hidden="true">
+      <div className={`ios-icon ${className}`}>{children}</div>
+      <span className="ios-app-label">{name}</span>
+    </div>
+  )
+}
+
 export default function PhoneHomeScreen({ onLaunchApp }: Props) {
   return (
     <div className="ios-home">
       <div className="ios-wallpaper" aria-hidden="true" />
       <div className="ios-home-content">
-        {/* --- Widget row: calendar widget + 2x2 app quad --- */}
+        {/* --- Top row: calendar widget + 2x2 app quad --- */}
         <div className="ios-widget-row">
           <div className="ios-cal-widget">
             <div className="ios-cal-day">Wednesday 27</div>
@@ -32,16 +228,18 @@ export default function PhoneHomeScreen({ onLaunchApp }: Props) {
           </div>
 
           <div className="ios-quad-grid">
-            <div className="ios-quad-icon ios-quad-facetime">
-              <span className="ios-quad-glyph">FT</span>
+            <div className="ios-icon ios-icon-facetime">
+              <IoVideocam size="55%" color="#fff" />
             </div>
-            <div className="ios-quad-icon ios-quad-calendar">
+            <div className="ios-icon ios-icon-cal-quad">
               <span className="ios-quad-cal-day">WED</span>
               <span className="ios-quad-cal-date">27</span>
             </div>
-            <div className="ios-quad-icon ios-quad-photos" aria-hidden="true" />
-            <div className="ios-quad-icon ios-quad-camera">
-              <span className="ios-quad-glyph ios-quad-camera-glyph">○</span>
+            <div className="ios-icon ios-icon-photos">
+              <GlyphPhotos />
+            </div>
+            <div className="ios-icon ios-icon-camera">
+              <IoCameraOutline size="55%" color="#fff" />
             </div>
           </div>
         </div>
@@ -74,17 +272,33 @@ export default function PhoneHomeScreen({ onLaunchApp }: Props) {
           </div>
         </div>
 
-        {/* --- App grid (2 rows + Loravo) --- */}
+        {/* --- App grid: 4 cols × 2 rows + Loravo as the 8th tile --- */}
         <div className="ios-app-grid">
-          <AppTile name="Mail" icon={<span className="ios-icon ios-icon-mail">✉</span>} />
-          <AppTile name="Notes" icon={<span className="ios-icon ios-icon-notes">≡</span>} />
-          <AppTile name="Reminders" icon={<span className="ios-icon ios-icon-reminders">•</span>} />
-          <AppTile name="Clock" icon={<span className="ios-icon ios-icon-clock">◐</span>} />
-          <AppTile name="News" icon={<span className="ios-icon ios-icon-news">N</span>} />
-          <AppTile name="TV" icon={<span className="ios-icon ios-icon-tv">tv</span>} />
-          <AppTile name="Podcasts" icon={<span className="ios-icon ios-icon-podcasts">▶</span>} />
+          <AppTile name="Mail" className="ios-icon-mail">
+            <IoMail size="55%" color="#fff" />
+          </AppTile>
+          <AppTile name="Notes" className="ios-icon-notes">
+            <GlyphNotes />
+          </AppTile>
+          <AppTile name="Reminders" className="ios-icon-reminders">
+            <GlyphReminders />
+          </AppTile>
+          <AppTile name="Clock" className="ios-icon-clock">
+            <GlyphClock />
+          </AppTile>
+          <AppTile name="News" className="ios-icon-news">
+            <span className="ios-news-N">N</span>
+          </AppTile>
+          <AppTile name="TV" className="ios-icon-tv">
+            <span className="ios-tv-text">
+              tv<sup>+</sup>
+            </span>
+          </AppTile>
+          <AppTile name="Podcasts" className="ios-icon-podcasts">
+            <GlyphPodcasts />
+          </AppTile>
 
-          {/* Loravo — the one interactive app */}
+          {/* Loravo — the interactive tile */}
           <motion.button
             type="button"
             layoutId="loravo-app"
@@ -109,21 +323,20 @@ export default function PhoneHomeScreen({ onLaunchApp }: Props) {
 
         {/* --- Dock --- */}
         <div className="ios-dock">
-          <span className="ios-dock-icon ios-dock-phone">☎</span>
-          <span className="ios-dock-icon ios-dock-safari">◉</span>
-          <span className="ios-dock-icon ios-dock-messages">◑</span>
-          <span className="ios-dock-icon ios-dock-music">♪</span>
+          <div className="ios-icon ios-icon-phone-dock" aria-label="Phone">
+            <IoCall size="55%" color="#fff" />
+          </div>
+          <div className="ios-icon ios-icon-safari" aria-label="Safari">
+            <GlyphSafariCompass />
+          </div>
+          <div className="ios-icon ios-icon-messages" aria-label="Messages">
+            <IoChatbubble size="55%" color="#fff" />
+          </div>
+          <div className="ios-icon ios-icon-music" aria-label="Music">
+            <IoMusicalNote size="55%" color="#fff" />
+          </div>
         </div>
       </div>
-    </div>
-  )
-}
-
-function AppTile({ name, icon }: { name: string; icon: React.ReactNode }) {
-  return (
-    <div className="ios-app ios-app-static" aria-hidden="true">
-      {icon}
-      <span className="ios-app-label">{name}</span>
     </div>
   )
 }
