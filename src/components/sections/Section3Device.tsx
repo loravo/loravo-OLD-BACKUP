@@ -1,6 +1,17 @@
+import { useEffect, useRef, useState } from 'react'
+import { AnimatePresence, motion } from 'framer-motion'
 import SectionShell, { type SectionState } from './SectionShell'
 import PhoneTilt from '../PhoneTilt'
 import PhoneCarousel from '../PhoneCarousel'
+import PhoneHomeScreen from '../PhoneHomeScreen'
+
+type PhoneState = 'app' | 'home'
+
+const LAUNCH_SPRING = {
+  type: 'spring' as const,
+  stiffness: 110,
+  damping: 22,
+}
 
 type Props = {
   state: SectionState
@@ -164,6 +175,47 @@ export default function Section3Device({
   revealing,
   interactive,
 }: Props) {
+  const [phoneState, setPhoneState] = useState<PhoneState>('app')
+  const phoneScreenRef = useRef<HTMLDivElement>(null)
+
+  // Reset to 'app' whenever the section becomes inactive — predictable on
+  // re-entry, per spec.
+  useEffect(() => {
+    if (state !== 'active' && state !== 'incoming') {
+      setPhoneState('app')
+    }
+  }, [state])
+
+  // Wheel handler bound to the phone screen so gestures don't fall through
+  // to the App-level section change handler when the phone is consuming them.
+  useEffect(() => {
+    const el = phoneScreenRef.current
+    if (!el) return
+
+    const handleWheel = (e: WheelEvent) => {
+      if (phoneState === 'app') {
+        const pinchOut = e.ctrlKey && e.deltaY < 0
+        const wheelUp = !e.ctrlKey && e.deltaY < -10
+        if (pinchOut || wheelUp) {
+          e.preventDefault()
+          e.stopPropagation()
+          setPhoneState('home')
+        }
+      } else if (phoneState === 'home') {
+        const pinchIn = e.ctrlKey && e.deltaY > 0
+        if (pinchIn) {
+          e.preventDefault()
+          e.stopPropagation()
+          setPhoneState('app')
+        }
+        // Any other wheel — let it bubble so the page slideshow can advance.
+      }
+    }
+
+    el.addEventListener('wheel', handleWheel, { passive: false })
+    return () => el.removeEventListener('wheel', handleWheel)
+  }, [phoneState])
+
   return (
     <SectionShell
       state={state}
@@ -236,14 +288,13 @@ export default function Section3Device({
       <div
         className="phone-rig reveal"
         style={{ ['--reveal-delay' as string]: '0.85s' }}
-        aria-hidden="true"
       >
-        <div className="phone-contact-shadow" />
+        <div className="phone-contact-shadow" aria-hidden="true" />
         <div className="phone-float">
           <PhoneTilt>
             <div className="phone-container">
               <div className="phone-frame">
-                <div className="phone-screen">
+                <div className="phone-screen" ref={phoneScreenRef}>
                   <div className="dynamic-island" aria-hidden="true" />
                   <div className="cc-statusbar" aria-hidden="true">
                     <span className="cc-time">9:41</span>
@@ -253,6 +304,21 @@ export default function Section3Device({
                       <IconBattery />
                     </span>
                   </div>
+                  <AnimatePresence mode="popLayout" initial={false}>
+                    {phoneState === 'app' ? (
+                      <motion.div
+                        key="app-view"
+                        layoutId="loravo-app"
+                        transition={LAUNCH_SPRING}
+                        className="phone-app-view"
+                        style={{ position: 'absolute', inset: 0 }}
+                      >
+                        <motion.div
+                          initial={{ opacity: 0 }}
+                          animate={{ opacity: 1, transition: { duration: 0.35, delay: 0.15 } }}
+                          exit={{ opacity: 0, filter: 'blur(8px)', transition: { duration: 0.45, ease: 'easeOut' } }}
+                          style={{ width: '100%', height: '100%' }}
+                        >
                   <PhoneCarousel
                     screens={[
                       <div key="cc" className="command-center-content">
@@ -381,7 +447,28 @@ export default function Section3Device({
                       </div>,
                     ]}
                   />
-                  <div className="home-indicator" aria-hidden="true" />
+                        </motion.div>
+                      </motion.div>
+                    ) : (
+                      <motion.div
+                        key="home-view"
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1, transition: { duration: 0.35, ease: 'easeOut' } }}
+                        exit={{ opacity: 0, transition: { duration: 0.25, ease: 'easeOut' } }}
+                        style={{ position: 'absolute', inset: 0 }}
+                      >
+                        <PhoneHomeScreen
+                          onLaunchApp={() => setPhoneState('app')}
+                        />
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                  <button
+                    type="button"
+                    className="home-indicator"
+                    onClick={() => setPhoneState('home')}
+                    aria-label="Go to home screen"
+                  />
                 </div>
               </div>
             </div>

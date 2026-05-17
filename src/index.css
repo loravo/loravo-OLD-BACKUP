@@ -740,9 +740,16 @@ a {
   width: 110px !important;
   height: 5px !important;
   background: rgba(255, 255, 255, 0.55) !important;
+  border: none !important;
   border-radius: 999px !important;
   z-index: 100 !important;
-  pointer-events: none !important;
+  cursor: pointer !important;
+  padding: 0 !important;
+  transition: background 0.2s ease;
+}
+
+.home-indicator:hover {
+  background: rgba(255, 255, 255, 0.75) !important;
 }
 
 /* --- Swipeable carousel inside the phone screen --- */
@@ -1650,4 +1657,448 @@ a {
     transform: none !important;
     filter: none !important;
   }
+}
+
+/* ============================================================
+   iOS HOME SCREEN — Section III phone interactive state
+   ============================================================ */
+
+.ios-home {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+/* Multi-radial gradient evoking iOS 16 wallpaper (Apple asset not used) */
+.ios-wallpaper {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 65% 50% at 22% 18%,
+      rgba(80, 140, 220, 0.85) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 55% 45% at 80% 14%,
+      rgba(220, 150, 90, 0.7) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 50% at 50% 62%,
+      rgba(100, 200, 160, 0.55) 0%,
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 45% 35% at 85% 90%,
+      rgba(255, 200, 100, 0.45) 0%,
+      transparent 70%
+    ),
+    linear-gradient(180deg, #1a2440 0%, #0a1230 100%);
+}
+
+.ios-home-content {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  padding: 52px 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: #fff;
+}
+
+/* Top widget row: calendar widget + 2x2 app quad */
+.ios-widget-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  aspect-ratio: 2 / 1;
+}
+
+.ios-cal-widget {
+  background: #fff;
+  color: #000;
+  border-radius: 14px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ios-cal-day {
+  font-size: 8px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: #ff3b30;
+  text-transform: uppercase;
+}
+
+.ios-cal-events {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex: 1;
+  justify-content: center;
+}
+
+.ios-cal-event {
+  padding: 3px 5px;
+  border-left: 2px solid;
+  border-radius: 2px;
+  background: rgba(0, 0, 0, 0.04);
+}
+
+.ios-cal-event-green {
+  border-left-color: #34c759;
+}
+
+.ios-cal-event-yellow {
+  border-left-color: #ffcc00;
+}
+
+.ios-cal-event-title {
+  font-size: 8px;
+  font-weight: 600;
+  color: #000;
+  line-height: 1.1;
+}
+
+.ios-cal-event-time {
+  font-size: 7px;
+  color: #888;
+  line-height: 1.1;
+}
+
+/* 2x2 app quad */
+.ios-quad-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: 1fr 1fr;
+  gap: 6px;
+}
+
+.ios-quad-icon {
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 11px;
+  position: relative;
+  overflow: hidden;
+}
+
+.ios-quad-facetime {
+  background: linear-gradient(135deg, #34c759, #2ea34a);
+}
+
+.ios-quad-calendar {
+  background: #fff;
+  color: #ff3b30;
+  flex-direction: column;
+  gap: 0;
+}
+
+.ios-quad-cal-day {
+  font-size: 6px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.ios-quad-cal-date {
+  font-size: 16px;
+  font-weight: 700;
+  color: #111;
+  line-height: 1;
+}
+
+.ios-quad-photos {
+  background:
+    conic-gradient(
+      from 0deg,
+      #ff3b30,
+      #ff9500,
+      #ffcc00,
+      #34c759,
+      #5ac8fa,
+      #007aff,
+      #af52de,
+      #ff3b30
+    );
+}
+
+.ios-quad-camera {
+  background: linear-gradient(135deg, #2c2c2e, #1c1c1e);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.ios-quad-camera-glyph {
+  font-size: 14px;
+}
+
+/* Weather widget */
+.ios-weather-widget {
+  background: linear-gradient(160deg, #4a7cb3 0%, #6a9fc8 60%, #7caedb 100%);
+  border-radius: 14px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #fff;
+}
+
+.ios-weather-top {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  font-weight: 600;
+  opacity: 0.95;
+}
+
+.ios-weather-mid {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ios-weather-temp {
+  font-size: 28px;
+  font-weight: 300;
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+
+.ios-weather-hl {
+  font-size: 9px;
+  opacity: 0.85;
+}
+
+.ios-weather-hours {
+  display: flex;
+  justify-content: space-between;
+  gap: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(255, 255, 255, 0.18);
+  margin-top: 2px;
+}
+
+.ios-weather-hour {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  font-size: 8px;
+}
+
+.ios-weather-h-time {
+  opacity: 0.8;
+}
+
+.ios-weather-h-ic {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.ios-weather-h-deg {
+  font-weight: 600;
+}
+
+/* App grid */
+.ios-app-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px 4px;
+  padding: 6px 4px 4px;
+}
+
+.ios-app {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: inherit;
+}
+
+.ios-app-static {
+  pointer-events: none;
+}
+
+.ios-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 16px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.ios-icon-mail {
+  background: linear-gradient(180deg, #4ea7ff, #1c8aff);
+}
+
+.ios-icon-notes {
+  background: linear-gradient(180deg, #fff6c8, #ffe27a);
+  color: #b88a00;
+}
+
+.ios-icon-reminders {
+  background: #fff;
+  color: #ff3b30;
+  font-size: 20px;
+}
+
+.ios-icon-clock {
+  background: #000;
+  color: #fff;
+}
+
+.ios-icon-news {
+  background: #fff;
+  color: #ff3b30;
+  font-family: Georgia, serif;
+  font-style: italic;
+  font-size: 22px;
+}
+
+.ios-icon-tv {
+  background: #000;
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.ios-icon-podcasts {
+  background: linear-gradient(135deg, #d04dee, #8a3edc);
+}
+
+/* Loravo app icon — interactive */
+.ios-app-loravo {
+  cursor: pointer;
+}
+
+.ios-icon-loravo {
+  background: #0a0a0a;
+  border: 1px solid rgba(212, 168, 90, 0.15);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  animation: loravoBreath 3.2s ease-in-out infinite;
+}
+
+.ios-icon-loravo-dot {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 5px rgba(212, 168, 90, 0.7);
+}
+
+.ios-icon-loravo-wm {
+  font-size: 5px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--gold);
+}
+
+@keyframes loravoBreath {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 rgba(212, 168, 90, 0.18),
+      0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+  50% {
+    box-shadow: 0 0 10px 1px rgba(212, 168, 90, 0.4),
+      0 1px 2px rgba(0, 0, 0, 0.3);
+  }
+}
+
+.ios-app-label {
+  font-size: 9px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+  line-height: 1;
+}
+
+/* Search pill */
+.ios-search {
+  margin: 4px auto 0;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 4px 12px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  width: fit-content;
+}
+
+.ios-search-glyph {
+  font-size: 11px;
+  opacity: 0.9;
+}
+
+/* Dock */
+.ios-dock {
+  margin-top: auto;
+  background: rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border-radius: 22px;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-around;
+  gap: 6px;
+}
+
+.ios-dock-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  color: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.ios-dock-phone {
+  background: linear-gradient(180deg, #4ad560, #2ea34a);
+}
+
+.ios-dock-safari {
+  background: linear-gradient(180deg, #4ea7ff, #0a7aff);
+}
+
+.ios-dock-messages {
+  background: linear-gradient(180deg, #4ad560, #2ea34a);
+}
+
+.ios-dock-music {
+  background: linear-gradient(135deg, #ff5e3a, #ff2a68);
+}
+
+/* phone-app-view wrapper inherits the surrounding stack */
+.phone-app-view {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
