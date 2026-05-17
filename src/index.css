@@ -672,20 +672,21 @@ a {
 .phone-screen .dynamic-island,
 .dynamic-island {
   position: absolute !important;
-  top: 8px !important;
+  top: 11px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 68px !important;
-  height: 22px !important;
+  width: 32% !important;
+  min-width: 85px !important;
+  max-width: 105px !important;
+  height: 30px !important;
   background: #000 !important;
-  border: 0.5px solid rgba(255, 255, 255, 0.08) !important;
   border-radius: 999px !important;
-  z-index: 100 !important;
+  z-index: 28 !important;
   /* Visual only — drag must pass through */
   pointer-events: none !important;
   box-shadow:
-    inset 0 0 4px rgba(0, 0, 0, 1),
-    inset 0 1px 1px rgba(255, 255, 255, 0.07) !important;
+    inset 0 0 8px rgba(0, 0, 0, 1),
+    0 0 0 0.5px rgba(255, 255, 255, 0.03) !important;
 }
 
 .phone-screen .home-indicator,
@@ -835,7 +836,7 @@ a {
   z-index: 2;
   width: 100%;
   height: 100%;
-  padding: 38px 18px 30px 18px;
+  padding: 56px 18px 30px 18px !important;
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -855,36 +856,39 @@ a {
   pointer-events: auto;
 }
 
-/* status bar — flanks the Dynamic Island (time left, icons right) */
+/* status bar — top zone of the screen; time + icons hug the very top corners,
+   the Dynamic Island sits centered below them. */
 .cc-statusbar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  height: 28px;
+  height: 50px;
   z-index: 25;
   display: flex;
-  align-items: center;
   justify-content: space-between;
-  padding: 8px 16px 0 16px !important;
+  align-items: flex-start;
+  padding: 16px 28px 0 28px !important;
   pointer-events: none;
 }
 
 .cc-time {
-  font-size: 12px;
+  font-size: 15px;
   font-weight: 600;
   color: #fff;
   letter-spacing: -0.01em;
+  line-height: 1;
   font-feature-settings: 'tnum';
-  margin-left: 2px !important;
+  margin-left: 0 !important;
 }
 
 .cc-status-icons {
   display: flex;
-  gap: 4px;
+  gap: 5px;
   align-items: center;
   color: #fff;
-  margin-right: 2px !important;
+  line-height: 1;
+  margin-right: 0 !important;
 }
 
 .cc-status-icons {
@@ -902,7 +906,7 @@ a {
 }
 
 .cc-bars {
-  width: 14px;
+  width: 15px;
   height: 11px;
   clip-path: polygon(
     0 100%,
@@ -926,7 +930,7 @@ a {
 }
 
 .cc-wifi {
-  width: 13px;
+  width: 15px;
   height: 11px;
   border-radius: 50%;
   background: radial-gradient(
