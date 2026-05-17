@@ -897,79 +897,9 @@ a {
   gap: 4px;
 }
 
-.cc-bars,
-.cc-wifi,
-.cc-batt {
-  display: inline-block;
-  background: currentColor;
-  opacity: 0.85;
-}
-
-.cc-bars {
-  width: 14px;
-  height: 11px;
-  clip-path: polygon(
-    0 100%,
-    25% 100%,
-    25% 70%,
-    0 70%,
-    0 100%,
-    35% 100%,
-    35% 50%,
-    50% 50%,
-    50% 100%,
-    60% 100%,
-    60% 30%,
-    75% 30%,
-    75% 100%,
-    85% 100%,
-    85% 10%,
-    100% 10%,
-    100% 100%
-  );
-}
-
-.cc-wifi {
-  width: 14px;
-  height: 11px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at 50% 100%,
-    currentColor 0,
-    currentColor 18%,
-    transparent 21%,
-    currentColor 28%,
-    currentColor 45%,
-    transparent 48%,
-    currentColor 56%,
-    currentColor 75%,
-    transparent 78%
-  );
-}
-
-.cc-batt {
-  width: 18px;
-  height: 11px;
-  border: 1px solid currentColor;
-  border-radius: 2px;
-  background: transparent;
-  position: relative;
-}
-.cc-batt::before {
-  content: '';
-  position: absolute;
-  inset: 1px 6px 1px 1px;
-  background: currentColor;
-}
-.cc-batt::after {
-  content: '';
-  position: absolute;
-  right: -2px;
-  top: 2px;
-  bottom: 2px;
-  width: 2px;
-  background: currentColor;
-  border-radius: 0 1px 1px 0;
+.cc-status-icons svg {
+  display: block;
+  color: #fff;
 }
 
 /* header */

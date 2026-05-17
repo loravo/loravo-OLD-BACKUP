@@ -73,6 +73,71 @@ function IconCalendar() {
   )
 }
 
+function IconSignal() {
+  return (
+    <svg
+      width="17"
+      height="11"
+      viewBox="0 0 17 11"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <rect x="0" y="7.5" width="2.5" height="3.5" rx="0.5" />
+      <rect x="4.5" y="5" width="2.5" height="6" rx="0.5" />
+      <rect x="9" y="2.5" width="2.5" height="8.5" rx="0.5" />
+      <rect x="13.5" y="0" width="2.5" height="11" rx="0.5" />
+    </svg>
+  )
+}
+
+function IconWifi() {
+  return (
+    <svg
+      width="15"
+      height="11"
+      viewBox="0 0 15 11"
+      fill="currentColor"
+      aria-hidden="true"
+    >
+      <path d="M7.5 0C4.6 0 1.95 1.05 0 2.7l1.45 1.45C3.05 2.85 5.18 2.05 7.5 2.05c2.32 0 4.45.8 6.05 2.1L15 2.7C13.05 1.05 10.4 0 7.5 0Z" />
+      <path d="M7.5 4.05c-1.9 0-3.65.7-5 1.85l1.5 1.5c.95-.8 2.18-1.3 3.5-1.3 1.32 0 2.55.5 3.5 1.3l1.5-1.5c-1.35-1.15-3.1-1.85-5-1.85Z" />
+      <circle cx="7.5" cy="9.4" r="1.5" />
+    </svg>
+  )
+}
+
+function IconBattery() {
+  return (
+    <svg
+      width="22"
+      height="11"
+      viewBox="0 0 22 11"
+      fill="none"
+      aria-hidden="true"
+    >
+      <rect
+        x="0.5"
+        y="0.5"
+        width="18"
+        height="10"
+        rx="2.5"
+        stroke="currentColor"
+        strokeOpacity="0.55"
+      />
+      <rect x="2" y="2" width="15" height="7" rx="1.2" fill="currentColor" />
+      <rect
+        x="19.5"
+        y="3.5"
+        width="1.5"
+        height="4"
+        rx="0.6"
+        fill="currentColor"
+        fillOpacity="0.55"
+      />
+    </svg>
+  )
+}
+
 function IconChevron() {
   return (
     <svg
@@ -182,9 +247,9 @@ export default function Section3Device({
                   <div className="cc-statusbar" aria-hidden="true">
                     <span className="cc-time">9:41</span>
                     <span className="cc-status-icons">
-                      <span className="cc-bars" />
-                      <span className="cc-wifi" />
-                      <span className="cc-batt" />
+                      <IconSignal />
+                      <IconWifi />
+                      <IconBattery />
                     </span>
                   </div>
                   <PhoneCarousel
