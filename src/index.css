@@ -759,22 +759,24 @@ a {
   z-index: 50;
 }
 
-/* Dynamic Island — absolute dimensions per spec (110 × 32px), full pill,
-   pure black. Mounted at the .ios-screen-viewport level so it persists across
-   home + app views. The 1px inset highlight at 5% white lets the pill read
-   against the Loravo app's pure-black background. */
+/* Dynamic Island — small horizontal pill (75 × 22px). On this project's
+   phone-screen widths (204–264px) this lands at 28–37%, matching the iPhone
+   15 Pro proportional look. The 110px from the spec was sized for a 360px
+   viewport; my phone-screen is smaller so absolute px must scale down too.
+   The 1px inset highlight at 5% white lets the pill read against the Loravo
+   app's pure-black background. */
 .ios-screen-viewport > .dynamic-island,
 .dynamic-island {
   position: absolute !important;
   top: 11px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 110px !important;
-  height: 32px !important;
+  width: 75px !important;
+  height: 22px !important;
   aspect-ratio: auto !important;
   background: #000 !important;
   border: none !important;
-  border-radius: 16px !important;
+  border-radius: 11px !important;
   z-index: 120 !important;
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
   pointer-events: none !important;
@@ -997,14 +999,13 @@ a {
 }
 
 /* Status bar — hardware overlay alongside the Dynamic Island.
-   top: 11px + height: 26px places items midline at ~24px from the inner
-   screen top, matching the Dynamic Island's vertical center. */
+   top: 11px + height: 22px places items on the island's midline (~22px). */
 .cc-statusbar {
   position: absolute;
   top: 11px;
   left: 0;
   right: 0;
-  height: 26px;
+  height: 22px;
   z-index: 115;
   display: flex;
   justify-content: space-between;
