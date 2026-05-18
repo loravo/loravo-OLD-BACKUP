@@ -260,6 +260,16 @@ a {
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+}
+
+.top-nav-brand:disabled {
+  cursor: default;
 }
 
 .top-nav-dot {
@@ -285,21 +295,51 @@ a {
   margin: 0;
   padding: 0;
   display: flex;
-  gap: 32px;
+  gap: 12px;
 }
 
-.top-nav-links a {
+.top-nav-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   font-family: var(--sans);
   font-size: 14px;
   font-weight: 400;
   letter-spacing: 0.02em;
   text-transform: none;
   color: var(--ink-70);
-  transition: color 0.25s var(--ease-fade-in);
+  background: transparent;
+  border: none;
+  padding: 6px 14px;
+  cursor: pointer;
+  border-radius: 9999px;
+  transition: color 0.2s var(--ease-fade-in);
 }
 
-.top-nav-links a:hover {
+.top-nav-link:hover,
+.top-nav-link.active {
   color: var(--ink-100);
+}
+
+.top-nav-link:disabled {
+  cursor: default;
+}
+
+/* Magnetic pill — Framer Motion layoutId-driven; glides between nav items.
+   Sits behind the label via z-index. Faint gold, no shadow, no glow. */
+.top-nav-pill {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: rgba(212, 168, 90, 0.06);
+  border: 1px solid rgba(212, 168, 90, 0.25);
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.top-nav-label {
+  position: relative;
+  z-index: 1;
 }
 
 .top-nav-cta {

@@ -190,7 +190,11 @@ export default function App() {
   return (
     <>
       <Starfield />
-      <TopNav />
+      <TopNav
+        currentIdx={currentIdx}
+        onJump={goTo}
+        transitioning={phase === 'transitioning'}
+      />
       <Section1Opening {...sectionProps(0)} heroAnimating={heroAnimating} />
       <Section2Manifesto {...sectionProps(1)} />
       <Section3Device {...sectionProps(2)} />
