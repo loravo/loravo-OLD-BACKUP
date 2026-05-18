@@ -759,9 +759,11 @@ a {
   z-index: 50;
 }
 
-/* Dynamic Island sits at viewport level (inside .ios-screen-fit) so it
-   scales with the iOS layout AND renders above both home and app layers. */
-.ios-screen-fit > .dynamic-island,
+/* Dynamic Island — part of the phone hardware overlay. Mounted at the
+   .ios-screen-viewport level (above both home + app layers) so it persists
+   across every view. Position is relative to the viewport, NOT the scaled
+   iOS layout, so it never gets covered by the LoravoApp's #000 surface. */
+.ios-screen-viewport > .dynamic-island,
 .dynamic-island {
   position: absolute !important;
   top: 11px !important;
@@ -772,7 +774,7 @@ a {
   background: #000 !important;
   border: none !important;
   border-radius: 999px !important;
-  z-index: 60 !important;
+  z-index: 120 !important;
   box-shadow: none !important;
   pointer-events: none !important;
 }
@@ -991,15 +993,15 @@ a {
   pointer-events: auto;
 }
 
-/* status bar — top zone of the screen; time + icons hug the very top corners,
-   the Dynamic Island sits centered below them. */
+/* Status bar — hardware overlay alongside the Dynamic Island. */
 .cc-statusbar {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
   height: 50px;
-  z-index: 25;
+  /* Same stack level as the Dynamic Island so neither view can cover them. */
+  z-index: 115;
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
@@ -1761,7 +1763,7 @@ a {
   padding: 52px 12px 28px;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   color: #fff;
 }
 
@@ -1903,13 +1905,14 @@ a {
 .ios-weather-widget {
   background: linear-gradient(160deg, #4a7cb3 0%, #6a9fc8 60%, #7caedb 100%);
   border-radius: 14px;
-  padding: 6px 10px 8px;
+  padding: 6px 10px 10px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   color: #fff;
   position: relative;
   overflow: hidden;
+  min-height: 96px;
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.25),
     0 1px 2px rgba(0, 0, 0, 0.2),

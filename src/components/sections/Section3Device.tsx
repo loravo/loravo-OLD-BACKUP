@@ -434,14 +434,6 @@ export default function Section3Device({
                 <span className="phone-btn phone-btn-vol-down" aria-hidden="true" />
                 <span className="phone-btn phone-btn-power" aria-hidden="true" />
                 <div className="phone-screen" ref={phoneScreenRef}>
-                  <div className="cc-statusbar" aria-hidden="true">
-                    <span className="cc-time">9:41</span>
-                    <span className="cc-status-icons">
-                      <IconSignal />
-                      <IconWifi />
-                      <IconBattery />
-                    </span>
-                  </div>
                   <div className="ios-screen-viewport">
                     <div
                       className="ios-screen-fit"
@@ -452,9 +444,6 @@ export default function Section3Device({
                         transform: `scale(${vpScale})`,
                       }}
                     >
-                      {/* Dynamic Island lives at viewport level so it scales
-                          with the iOS layout AND sits above both home + app */}
-                      <div className="dynamic-island" aria-hidden="true" />
                       {/* Layer 1 — Home screen, always rendered, opaque.
                           Loravo icon drops its layoutId while app is mounted
                           so the shared-element transition has a single owner. */}
@@ -624,6 +613,19 @@ export default function Section3Device({
                           </motion.div>
                         )}
                       </AnimatePresence>
+                    </div>
+                    {/* Hardware overlay — Dynamic Island + Status bar persist
+                        across home and app views. Mounted at the viewport
+                        wrapper level (above .ios-screen-fit) at the highest
+                        z-index so they're never covered. */}
+                    <div className="dynamic-island" aria-hidden="true" />
+                    <div className="cc-statusbar" aria-hidden="true">
+                      <span className="cc-time">9:41</span>
+                      <span className="cc-status-icons">
+                        <IconSignal />
+                        <IconWifi />
+                        <IconBattery />
+                      </span>
                     </div>
                   </div>
                   <motion.button
