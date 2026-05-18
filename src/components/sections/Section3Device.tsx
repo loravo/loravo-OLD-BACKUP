@@ -15,7 +15,7 @@ type PhoneState = 'app' | 'home'
 
 // Canonical pixel viewport — the iOS layout is designed to fit this exact size,
 // then scaled to whatever the actual rendered phone-screen is.
-const SCREEN_VIEWPORT = { w: 270, h: 596 }
+const SCREEN_VIEWPORT = { w: 311, h: 685 }
 
 const DRAG_THRESHOLD = 200 // px upward to commit to 'home'
 const FLICK_VELOCITY = 0.5 // px/ms upward at release also commits

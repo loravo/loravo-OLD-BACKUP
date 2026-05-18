@@ -630,7 +630,7 @@ a {
 }
 
 .phone-container {
-  width: clamp(220px, 17vw, 280px);
+  width: clamp(253px, 19.5vw, 322px);
   aspect-ratio: 9 / 19.5;
   position: relative;
   margin: 0 auto;
@@ -771,7 +771,7 @@ a {
   top: 11px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 49px !important;
+  width: 59px !important;
   height: 22px !important;
   aspect-ratio: auto !important;
   background: #000 !important;
@@ -1015,7 +1015,7 @@ a {
 }
 
 .cc-time {
-  font-size: 14px;
+  font-size: 11px;
   font-weight: 600;
   color: #fff;
   letter-spacing: -0.01em;
