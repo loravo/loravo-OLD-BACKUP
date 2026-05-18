@@ -435,6 +435,12 @@ export default function Section3Device({
                 <span className="phone-btn phone-btn-power" aria-hidden="true" />
                 <div className="phone-screen" ref={phoneScreenRef}>
                   <div className="ios-screen-viewport">
+                    {/* Full-bleed wallpaper layer (Layer 0). Reaches every
+                        corner of the inner screen — status bar + home indicator
+                        float on top instead of pushing it inward. */}
+                    <div className="ios-wallpaper" aria-hidden="true" />
+                    <div className="ios-vignette ios-vignette-top" aria-hidden="true" />
+                    <div className="ios-vignette ios-vignette-bottom" aria-hidden="true" />
                     <div
                       className="ios-screen-fit"
                       style={{

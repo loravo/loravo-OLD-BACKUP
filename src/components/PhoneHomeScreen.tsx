@@ -182,19 +182,35 @@ function GlyphAppStore() {
 }
 
 function GlyphSafariCompass() {
-  // Compass face: blue inner with red/white needle crossing center
+  // Outer white ring + tick marks at 12/3/6/9 + iconic red/white needle
+  // rotated -45° so red points top-right, white points bottom-left.
   return (
-    <svg viewBox="0 0 60 60" className="ios-glyph">
-      <circle cx="30" cy="30" r="25" fill="#fff" />
-      <circle cx="30" cy="30" r="22" fill="#1B6AC4" />
-      <circle cx="30" cy="30" r="22" fill="none" stroke="#fff" strokeWidth="1.5" />
-      {/* white half of needle */}
-      <polygon points="30,30 27,30 30,12" fill="#fff" />
-      <polygon points="30,30 33,30 30,12" fill="#E5E5EA" />
-      {/* red half of needle */}
-      <polygon points="30,30 27,30 30,48" fill="#FF3B30" />
-      <polygon points="30,30 33,30 30,48" fill="#D2362F" />
-      <circle cx="30" cy="30" r="2" fill="#fff" />
+    <svg
+      viewBox="0 0 60 60"
+      className="ios-glyph ios-glyph-fill"
+      aria-hidden="true"
+    >
+      {/* outer ring */}
+      <circle
+        cx="30"
+        cy="30"
+        r="26"
+        fill="none"
+        stroke="rgba(255,255,255,0.6)"
+        strokeWidth="1.5"
+      />
+      {/* tick marks at 12/3/6/9 */}
+      <line x1="30" y1="6" x2="30" y2="9" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+      <line x1="54" y1="30" x2="51" y2="30" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+      <line x1="30" y1="54" x2="30" y2="51" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+      <line x1="6" y1="30" x2="9" y2="30" stroke="rgba(255,255,255,0.5)" strokeWidth="1" />
+      {/* needle rotated -45 — red top-right, white bottom-left */}
+      <g transform="rotate(-45 30 30)">
+        <polygon points="30,10 35,30 25,30" fill="#FF3B30" />
+        <polygon points="30,50 35,30 25,30" fill="#fff" />
+      </g>
+      {/* center cap */}
+      <circle cx="30" cy="30" r="1.4" fill="#fff" />
     </svg>
   )
 }
@@ -224,9 +240,8 @@ export default function PhoneHomeScreen({
 }: Props) {
   return (
     <div className="ios-home">
-      <div className="ios-wallpaper" aria-hidden="true" />
-      <div className="ios-vignette ios-vignette-top" aria-hidden="true" />
-      <div className="ios-vignette ios-vignette-bottom" aria-hidden="true" />
+      {/* Wallpaper + vignettes moved to the viewport level so they fill the
+          bezel edge-to-edge. .ios-home is now a transparent content holder. */}
       <div className="ios-home-content">
         {/* --- Top row: calendar widget + 2x2 app quad --- */}
         <div className="ios-widget-row">

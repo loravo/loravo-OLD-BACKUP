@@ -760,9 +760,11 @@ a {
 }
 
 /* Dynamic Island — part of the phone hardware overlay. Mounted at the
-   .ios-screen-viewport level (above both home + app layers) so it persists
-   across every view. Position is relative to the viewport, NOT the scaled
-   iOS layout, so it never gets covered by the LoravoApp's #000 surface. */
+   .ios-screen-viewport level so it persists across home + app views.
+   The 1px inset highlight at 5% white is the only thing that lets the
+   black pill read against the Loravo app's pure-black background — on a
+   real OLED the camera cutout reads as a discontinuity in lit pixels;
+   here we have to fake it with a faint edge. */
 .ios-screen-viewport > .dynamic-island,
 .dynamic-island {
   position: absolute !important;
@@ -775,7 +777,7 @@ a {
   border: none !important;
   border-radius: 999px !important;
   z-index: 120 !important;
-  box-shadow: none !important;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
   pointer-events: none !important;
 }
 
@@ -1725,12 +1727,16 @@ a {
   position: absolute;
   inset: 0;
   overflow: hidden;
+  background: transparent;
 }
 
-/* Multi-radial gradient evoking iOS 16 wallpaper (Apple asset not used) */
+/* Multi-radial gradient evoking iOS 16 wallpaper (Apple asset not used).
+   Positioned at .ios-screen-viewport level so it fills the inner screen
+   edge-to-edge — status bar and home indicator float on top of it. */
 .ios-wallpaper {
   position: absolute;
   inset: 0;
+  z-index: 0;
   background:
     radial-gradient(
       ellipse 65% 50% at 22% 18%,
@@ -1767,7 +1773,8 @@ a {
   color: #fff;
 }
 
-/* Wallpaper vignettes — darken top + bottom so status bar and dock read clean */
+/* Wallpaper vignettes — darken top + bottom so status bar and dock read
+   clean. Also at .ios-screen-viewport level, just above the wallpaper. */
 .ios-vignette {
   position: absolute;
   left: 0;
@@ -2238,7 +2245,7 @@ a {
 }
 
 .ios-icon-safari {
-  background: #fff;
+  background: radial-gradient(circle at center, #5ec4ff 0%, #0d7aff 100%);
 }
 
 .ios-icon-messages {
