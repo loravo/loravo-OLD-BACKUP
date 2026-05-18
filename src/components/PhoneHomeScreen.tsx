@@ -16,10 +16,12 @@ type Props = {
   showLaunchLayoutId: boolean
 }
 
-const LAUNCH_SPRING = {
+// Exit collapse transition (icon receives the layoutId when app unmounts).
+// Spring with mild iOS-style overshoot — the icon "receives" the dismissed app.
+const EXIT_SPRING = {
   type: 'spring' as const,
-  stiffness: 200,
-  damping: 28,
+  duration: 0.55,
+  bounce: 0.2,
 }
 
 // === Custom inline icon glyphs (where react-icons lacks a faithful match) ===
@@ -331,11 +333,13 @@ export default function PhoneHomeScreen({
           </AppTile>
 
           {/* Loravo — the interactive tile. layoutId only present while the
-              app is unmounted, so Framer has exactly one element per id. */}
+              app is unmounted, so Framer has exactly one element per id.
+              The transition applies when the icon receives layoutId during
+              app→home (exit), giving the collapse its iOS-tactile overshoot. */}
           <motion.button
             type="button"
             {...(showLaunchLayoutId
-              ? { layoutId: 'loravo-app', transition: LAUNCH_SPRING }
+              ? { layoutId: 'loravo-app', transition: EXIT_SPRING }
               : {})}
             className="ios-app ios-app-loravo"
             onClick={onLaunchApp}

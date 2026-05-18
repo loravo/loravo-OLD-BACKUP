@@ -2332,7 +2332,9 @@ a {
   border-radius: 50%;
   background: var(--gold);
   box-shadow: 0 0 12px rgba(212, 168, 90, 0.55);
-  animation: loravoSplashPulse 0.7s ease-in-out forwards;
+  /* Phase 2 breath — 1.0 → 1.08 → 1.0 over 550ms, starting after Phase 1
+     zoom (250ms delay). One cycle, then holds at final state (scale 1). */
+  animation: splashDotBreath 0.55s ease-in-out 0.25s forwards;
 }
 
 .loravo-splash-wm {
@@ -2342,20 +2344,27 @@ a {
   letter-spacing: 0.4em;
   text-transform: uppercase;
   color: var(--gold);
+  /* In-sync wordmark breath — 0.92 → 1.0 → 0.92 over 550ms. */
+  animation: splashWmBreath 0.55s ease-in-out 0.25s forwards;
 }
 
-@keyframes loravoSplashPulse {
-  0% {
-    opacity: 0.4;
+@keyframes splashDotBreath {
+  0%,
+  100% {
     transform: scale(1);
   }
   50% {
-    opacity: 1;
-    transform: scale(1.15);
+    transform: scale(1.08);
   }
+}
+
+@keyframes splashWmBreath {
+  0%,
   100% {
-    opacity: 0.55;
-    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    opacity: 1;
   }
 }
 

@@ -26,33 +26,29 @@ const LAUNCH_SPRING = {
   damping: 22,
 }
 
-// Drag-release commit (app → home). Slower, more settled iOS exit feel.
+// Drag-release commit (app → home). Spring with mild iOS overshoot.
 const COMMIT_SPRING = {
   type: 'spring' as const,
-  stiffness: 130,
-  damping: 24,
+  duration: 0.55,
+  bounce: 0.2,
 }
 
-// Drag-release rubber-band-back (cancel) — slightly snappier since it's a
-// "no, never mind" gesture, not a commit.
+// Drag-release rubber-band-back (cancel) — slightly snappier "no, never mind".
 const RUBBERBAND_SPRING = {
   type: 'spring' as const,
   stiffness: 200,
   damping: 26,
 }
 
-// Launch — fast 300ms tween for icon-to-app expansion.
+// Launch — 250ms easeOutCubic tween for icon-to-app expansion (Phase 1).
 const LAUNCH_LAYOUT_TRANSITION = {
   type: 'tween' as const,
-  duration: 0.3,
-  ease: 'easeOut' as const,
+  duration: 0.25,
+  ease: [0, 0, 0.2, 1] as [number, number, number, number],
 }
 
-// Exit — slower 600ms spring for app-to-icon collapse (same as COMMIT_SPRING).
-const EXIT_LAYOUT_TRANSITION = COMMIT_SPRING
-
-// Splash hold timing — 1000ms total = 300ms layoutId zoom + 700ms held splash.
-const SPLASH_HOLD_MS = 1000
+// Splash hold — 800ms total = 250ms layoutId zoom + 550ms quiet-motion splash.
+const SPLASH_HOLD_MS = 800
 
 type Props = {
   state: SectionState
@@ -246,24 +242,18 @@ export default function Section3Device({
   const lastT = useRef(0)
   const velocity = useRef(0)
 
-  // Drag visuals — piecewise: in [0,1] interpolate the iOS app-card shrink,
-  // in (1, 2] continue toward the commit values (scale 0.6, opacity 0).
-  const dragY = useTransform(progress, (p) => {
-    if (p <= 1) return p * -180
-    return -180 - 40 * Math.min(p - 1, 1)
-  })
-  const dragScale = useTransform(progress, (p) => {
-    if (p <= 1) return 1 - 0.3 * p
-    return 0.7 - 0.1 * Math.min(p - 1, 1)
-  })
-  // Linear opacity 1 → 0 across the drag, clamped 0 past progress=1. Bug-fix:
-  // the previous formula kept opacity ≥ 0.85 throughout the drag, so the
-  // Loravo cards rendered as a ghost over the home screen. Now the entire
-  // app layer fades cleanly as a single opaque #000 surface.
+  // Drag visuals — all clamped at progress=1 (the commit target). At p=1:
+  // scale=0.55, opacity=0, radius≈icon radius. The layoutId animation handles
+  // position interpolation from app rect → Loravo icon rect on exit; the
+  // motion-value transforms (scale + opacity) compose with it for the fade.
+  const dragY = useTransform(progress, (p) => -180 * Math.min(p, 1))
+  const dragScale = useTransform(progress, (p) =>
+    Math.max(0.55, 1 - 0.45 * Math.min(p, 1)),
+  )
   const dragOpacity = useTransform(progress, (p) =>
     Math.max(0, Math.min(1, 1 - p)),
   )
-  const dragRadius = useTransform(progress, (p) => Math.min(p, 1) * 24)
+  const dragRadius = useTransform(progress, (p) => Math.min(p, 1) * 13)
   const barScaleY = useTransform(progress, (p) => 1 + 0.3 * Math.min(p, 1))
 
   // === Viewport scale: fit the fixed 270×596 iOS layout into the actual
@@ -349,9 +339,9 @@ export default function Section3Device({
 
     if (commit) {
       // Trigger AnimatePresence exit (layoutId collapse) AND the motion-value
-      // fade concurrently — both ~600ms, so total exit feels deliberate.
+      // fade concurrently — both ~550ms with mild iOS overshoot.
       setPhoneState('home')
-      animate(progress, 1.5, COMMIT_SPRING)
+      animate(progress, 1, COMMIT_SPRING)
       // Cancel any pending splash from a previous launch.
       setShowSplash(false)
       if (splashTimer.current) clearTimeout(splashTimer.current)
@@ -485,8 +475,11 @@ export default function Section3Device({
                           opacity: phoneState === 'home' ? 1 : 0,
                         }}
                         transition={{
-                          duration: phoneState === 'home' ? 0.4 : 0.25,
-                          delay: phoneState === 'home' ? 0.2 : 0,
+                          // Exit (→home): fade in over last 300ms of the 550ms
+                          // exit so home settles in as the app finishes leaving.
+                          // Launch (→app): 250ms fade-out, matches Phase 1 zoom.
+                          duration: phoneState === 'home' ? 0.3 : 0.25,
+                          delay: phoneState === 'home' ? 0.25 : 0,
                           ease: 'easeOut',
                         }}
                         style={{
@@ -526,14 +519,13 @@ export default function Section3Device({
                           }}
                         >
                           {/* Splash overlay — opaque #0a0a0a surface with the
-                              gold logo. Sits ABOVE the content layer; fades
-                              out over 300ms BEFORE the content begins fading
-                              in (sequential, non-overlapping phases). */}
+                              gold logo. Phase 3a (800→1000ms): fades out over
+                              200ms. Content stays at 0 during this window. */}
                           <motion.div
                             className="loravo-splash"
                             initial={{ opacity: 1 }}
                             animate={{ opacity: showSplash ? 1 : 0 }}
-                            transition={{ duration: 0.3, ease: 'easeOut' }}
+                            transition={{ duration: 0.2, ease: 'easeOut' }}
                             style={{
                               pointerEvents: showSplash ? 'auto' : 'none',
                             }}
@@ -545,20 +537,20 @@ export default function Section3Device({
                             <span className="loravo-splash-wm">LORAVO</span>
                           </motion.div>
 
-                          {/* Content layer — opaque #000 background so the
-                              splash never shows through. Fade-in waits 300ms
-                              for the splash to fully finish fading. */}
+                          {/* Content layer — Phase 3b (1000→1200ms): fade-in
+                              waits 200ms (delay) so the splash is fully gone
+                              before content begins to appear. Sequential. */}
                           <motion.div
                             className="phone-app-content"
-                            initial={{ opacity: 0, y: 8 }}
+                            initial={{ opacity: 0, y: 6 }}
                             animate={{
                               opacity: showSplash ? 0 : 1,
-                              y: showSplash ? 8 : 0,
+                              y: showSplash ? 6 : 0,
                             }}
                             transition={{
-                              duration: 0.4,
-                              ease: 'easeOut',
-                              delay: showSplash ? 0 : 0.3,
+                              duration: 0.2,
+                              ease: [0, 0, 0.2, 1],
+                              delay: showSplash ? 0 : 0.2,
                             }}
                           >
                             <div
