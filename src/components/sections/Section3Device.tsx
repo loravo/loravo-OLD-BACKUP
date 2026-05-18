@@ -485,6 +485,9 @@ export default function Section3Device({
                         style={{
                           pointerEvents: phoneState === 'home' ? 'auto' : 'none',
                           zIndex: 1,
+                          // Defensive: ensure no inherited filter blur lingers
+                          // when the home layer fades in during exit.
+                          filter: 'none',
                         }}
                       >
                         <PhoneHomeScreen

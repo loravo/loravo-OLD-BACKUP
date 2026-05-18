@@ -759,20 +759,22 @@ a {
   z-index: 50;
 }
 
-/* Dynamic Island — part of the phone hardware overlay. Mounted at the
-   .ios-screen-viewport level so it persists across home + app views.
-   The 1px inset highlight at 5% white is the only thing that lets the
-   black pill read against the Loravo app's pure-black background — on a
-   real OLED the camera cutout reads as a discontinuity in lit pixels;
-   here we have to fake it with a faint edge. */
+/* Dynamic Island — slim horizontal pill matching iPhone 15 Pro proportions
+   (≈3.4 : 1 width-to-height ratio). Mounted at the .ios-screen-viewport
+   level so it persists across home + app views. The 1px inset highlight at
+   5% white is the only thing that lets the black pill read against the
+   Loravo app's pure-black background. */
 .ios-screen-viewport > .dynamic-island,
 .dynamic-island {
   position: absolute !important;
   top: 11px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 31% !important;
-  height: 28px !important;
+  width: 32% !important;
+  /* aspect-ratio gives the slim horizontal pill — at 270px viewport this
+     yields ~86 × 25, at 320px ~102 × 30, at 360px ~115 × 34. */
+  aspect-ratio: 3.4 / 1 !important;
+  height: auto !important;
   background: #000 !important;
   border: none !important;
   border-radius: 999px !important;
@@ -997,19 +999,20 @@ a {
   pointer-events: auto;
 }
 
-/* Status bar — hardware overlay alongside the Dynamic Island. */
+/* Status bar — hardware overlay alongside the Dynamic Island.
+   top: 11px + height: 26px places items midline at ~24px from the inner
+   screen top, matching the Dynamic Island's vertical center. */
 .cc-statusbar {
   position: absolute;
-  top: 0;
+  top: 11px;
   left: 0;
   right: 0;
-  height: 50px;
-  /* Same stack level as the Dynamic Island so neither view can cover them. */
+  height: 26px;
   z-index: 115;
   display: flex;
   justify-content: space-between;
-  align-items: flex-start;
-  padding: 16px 16px 0 20px !important;
+  align-items: center;
+  padding: 0 16px 0 20px !important;
   pointer-events: none;
 }
 
@@ -2225,13 +2228,15 @@ a {
   opacity: 0.85;
 }
 
-/* Dock — frosted-glass tray with inset top highlight */
+/* Dock — frosted-glass tray with inset top highlight. Backdrop-filter
+   intensity kept moderate (20px) so the dock reads as frosted without
+   the heavy 30px blur reading as a lingering exit blur on the home screen. */
 .ios-dock {
   margin-top: auto;
   margin-bottom: 0;
   background: rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(30px) saturate(180%);
-  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
   border-radius: 32px;
   padding: 14px 12px;
   display: flex;
