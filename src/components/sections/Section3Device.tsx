@@ -26,21 +26,33 @@ const LAUNCH_SPRING = {
   damping: 22,
 }
 
-// Tight spring for the drag-release snap — feels iOS-quick, not jittery.
+// Drag-release commit (app → home). Slower, more settled iOS exit feel.
 const COMMIT_SPRING = {
   type: 'spring' as const,
-  stiffness: 220,
+  stiffness: 130,
+  damping: 24,
+}
+
+// Drag-release rubber-band-back (cancel) — slightly snappier since it's a
+// "no, never mind" gesture, not a commit.
+const RUBBERBAND_SPRING = {
+  type: 'spring' as const,
+  stiffness: 200,
   damping: 26,
 }
 
-// iOS-feeling launch (icon → app and back). Spring chosen per spec — quick but
-// not bouncy. Drives the layoutId-shared transform between the Loravo icon and
-// the full app view.
-const LAYOUT_SPRING = {
-  type: 'spring' as const,
-  stiffness: 200,
-  damping: 28,
+// Launch — fast 300ms tween for icon-to-app expansion.
+const LAUNCH_LAYOUT_TRANSITION = {
+  type: 'tween' as const,
+  duration: 0.3,
+  ease: 'easeOut' as const,
 }
+
+// Exit — slower 600ms spring for app-to-icon collapse (same as COMMIT_SPRING).
+const EXIT_LAYOUT_TRANSITION = COMMIT_SPRING
+
+// Splash hold timing — 1000ms total = 300ms layoutId zoom + 700ms held splash.
+const SPLASH_HOLD_MS = 1000
 
 type Props = {
   state: SectionState
@@ -114,19 +126,19 @@ function IconCalendar() {
 }
 
 function IconSignal() {
-  // Four 3px-wide bars, 2px gaps, increasing height left-to-right
+  // Cellular: four 3px-wide bars, 1.5px gaps, increasing height 4/6/8/10.
   return (
     <svg
-      width="18"
-      height="11"
-      viewBox="0 0 18 11"
-      fill="currentColor"
+      width="17"
+      height="10"
+      viewBox="0 0 17 10"
+      fill="rgba(255,255,255,0.95)"
       aria-hidden="true"
     >
-      <rect x="0" y="7" width="3" height="4" rx="0.6" />
-      <rect x="5" y="5" width="3" height="6" rx="0.6" />
-      <rect x="10" y="3" width="3" height="8" rx="0.6" />
-      <rect x="15" y="0" width="3" height="11" rx="0.6" />
+      <rect x="0" y="6" width="3" height="4" rx="0.5" />
+      <rect x="4.5" y="4" width="3" height="6" rx="0.5" />
+      <rect x="9" y="2" width="3" height="8" rx="0.5" />
+      <rect x="13.5" y="0" width="3" height="10" rx="0.5" />
     </svg>
   )
 }
@@ -220,6 +232,9 @@ export default function Section3Device({
   interactive,
 }: Props) {
   const [phoneState, setPhoneState] = useState<PhoneState>('app')
+  // Splash overlay visibility (LORAVO logo + dot pulse) on launch.
+  const [showSplash, setShowSplash] = useState(false)
+  const splashTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const phoneScreenRef = useRef<HTMLDivElement>(null)
 
   // === Drag-up-the-bar gesture ===
@@ -273,14 +288,18 @@ export default function Section3Device({
   useEffect(() => {
     if (state !== 'active' && state !== 'incoming') {
       setPhoneState('app')
+      setShowSplash(false)
       progress.set(0)
+      if (splashTimer.current) clearTimeout(splashTimer.current)
     }
   }, [state, progress])
 
-  // Launch is now driven by AnimatePresence + layoutId (no manual fade-in
-  // sequence). The motion-value drag transforms must be neutral during that
-  // layoutId animation so they don't multiply on top of the layout transform —
-  // we reset progress to 0 the instant the app mounts.
+  // Cleanup splash timer on unmount.
+  useEffect(() => {
+    return () => {
+      if (splashTimer.current) clearTimeout(splashTimer.current)
+    }
+  }, [])
 
   const onBarPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
     if (phoneState !== 'app') return
@@ -329,18 +348,16 @@ export default function Section3Device({
     const commit = delta >= DRAG_THRESHOLD || velocity.current > FLICK_VELOCITY
 
     if (commit) {
-      animate(progress, 1.5, {
-        ...COMMIT_SPRING,
-        onComplete: () => {
-          // App unmounts via AnimatePresence; layoutId animates it back to the
-          // Loravo icon's position. The motion-value transforms (scale 0.6 +
-          // opacity 0) are still applied — opacity 0 hides the visual residue
-          // during the layoutId collapse.
-          setPhoneState('home')
-        },
-      })
+      // Trigger AnimatePresence exit (layoutId collapse) AND the motion-value
+      // fade concurrently — both ~600ms, so total exit feels deliberate.
+      setPhoneState('home')
+      animate(progress, 1.5, COMMIT_SPRING)
+      // Cancel any pending splash from a previous launch.
+      setShowSplash(false)
+      if (splashTimer.current) clearTimeout(splashTimer.current)
     } else {
-      animate(progress, 0, COMMIT_SPRING)
+      // Cancel / rubber-band back — slightly snappier spring.
+      animate(progress, 0, RUBBERBAND_SPRING)
     }
   }
 
@@ -349,6 +366,14 @@ export default function Section3Device({
     // a scale 0.6 / opacity 0 from the previous commit.
     progress.set(0)
     setPhoneState('app')
+    // Show splash overlay, then hide after the held-splash duration ends.
+    // The splash + content fade is handled inline in JSX via showSplash.
+    setShowSplash(true)
+    if (splashTimer.current) clearTimeout(splashTimer.current)
+    splashTimer.current = setTimeout(
+      () => setShowSplash(false),
+      SPLASH_HOLD_MS,
+    )
   }
 
   return (
@@ -450,11 +475,20 @@ export default function Section3Device({
                         transform: `scale(${vpScale})`,
                       }}
                     >
-                      {/* Layer 1 — Home screen, always rendered, opaque.
+                      {/* Layer 1 — Home screen, always rendered, fades on
+                          launch so the icon stands alone during the zoom.
                           Loravo icon drops its layoutId while app is mounted
                           so the shared-element transition has a single owner. */}
-                      <div
+                      <motion.div
                         className="ios-home-layer"
+                        animate={{
+                          opacity: phoneState === 'home' ? 1 : 0,
+                        }}
+                        transition={{
+                          duration: phoneState === 'home' ? 0.4 : 0.25,
+                          delay: phoneState === 'home' ? 0.2 : 0,
+                          ease: 'easeOut',
+                        }}
                         style={{
                           pointerEvents: phoneState === 'home' ? 'auto' : 'none',
                           zIndex: 1,
@@ -464,30 +498,70 @@ export default function Section3Device({
                           onLaunchApp={launchApp}
                           showLaunchLayoutId={phoneState === 'home'}
                         />
-                      </div>
+                      </motion.div>
+                    </div>
 
-                      {/* Layer 2 — Loravo app, conditionally mounted so
-                          layoutId animates icon ↔ app via Framer's shared
-                          layout system. */}
-                      <AnimatePresence mode="popLayout" initial={false}>
-                        {phoneState === 'app' && (
+                    {/* Layer 2 — Loravo app, mounted at viewport level so its
+                        opaque #000 background fills the entire screen including
+                        the home-indicator area (no wallpaper bleed at bottom).
+                        layoutId shares with the Loravo icon for the cinematic
+                        expand/collapse. */}
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      {phoneState === 'app' && (
+                        <motion.div
+                          key="app-view"
+                          layoutId="loravo-app"
+                          transition={LAUNCH_LAYOUT_TRANSITION}
+                          className="phone-app-view"
+                          style={{
+                            position: 'absolute',
+                            inset: 0,
+                            zIndex: 3,
+                            y: dragY,
+                            scale: dragScale,
+                            opacity: dragOpacity,
+                            borderRadius: dragRadius,
+                            overflow: 'hidden',
+                            backgroundColor: '#000',
+                          }}
+                        >
+                          {/* Splash overlay — gold dot + LORAVO wordmark.
+                              Visible during the 300ms layoutId zoom and the
+                              700ms held splash, then fades out as content
+                              fades in over 400ms. */}
                           <motion.div
-                            key="app-view"
-                            layoutId="loravo-app"
-                            transition={LAYOUT_SPRING}
-                            className="phone-app-view"
-                            style={{
-                              position: 'absolute',
-                              inset: 0,
-                              zIndex: 2,
-                              y: dragY,
-                              scale: dragScale,
-                              opacity: dragOpacity,
-                              borderRadius: dragRadius,
-                              overflow: 'hidden',
-                              backgroundColor: '#000',
-                            }}
+                            className="loravo-splash"
+                            initial={{ opacity: 1 }}
+                            animate={{ opacity: showSplash ? 1 : 0 }}
+                            transition={{ duration: 0.4, ease: 'easeOut' }}
                           >
+                            <span
+                              className="loravo-splash-dot"
+                              aria-hidden="true"
+                            />
+                            <span className="loravo-splash-wm">LORAVO</span>
+                          </motion.div>
+
+                          {/* Content layer — scaled to match the iOS
+                              SCREEN_VIEWPORT, fades in as the splash fades. */}
+                          <motion.div
+                            className="phone-app-content"
+                            initial={{ opacity: 0, y: 8 }}
+                            animate={{
+                              opacity: showSplash ? 0 : 1,
+                              y: showSplash ? 8 : 0,
+                            }}
+                            transition={{ duration: 0.4, ease: 'easeOut' }}
+                          >
+                            <div
+                              className="phone-app-content-fit"
+                              style={{
+                                width: SCREEN_VIEWPORT.w,
+                                height: SCREEN_VIEWPORT.h,
+                                marginLeft: -SCREEN_VIEWPORT.w / 2,
+                                transform: `scale(${vpScale})`,
+                              }}
+                            >
                   <PhoneCarousel
                     screens={[
                       <div key="cc" className="command-center-content">
@@ -616,10 +690,11 @@ export default function Section3Device({
                       </div>,
                     ]}
                   />
+                            </div>
                           </motion.div>
-                        )}
-                      </AnimatePresence>
-                    </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                     {/* Hardware overlay — Dynamic Island + Status bar persist
                         across home and app views. Mounted at the viewport
                         wrapper level (above .ios-screen-fit) at the highest
