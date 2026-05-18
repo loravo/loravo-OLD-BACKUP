@@ -778,7 +778,10 @@ a {
   border: none !important;
   border-radius: 11px !important;
   z-index: 120 !important;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.05) !important;
+  /* 15% white inset edge — visible against both the splash's near-black bg
+     and the Loravo app's pure-black bg. Without this the pill blends in
+     and appears "missing" during splash. */
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.15) !important;
   pointer-events: none !important;
 }
 

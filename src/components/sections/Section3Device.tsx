@@ -506,8 +506,11 @@ export default function Section3Device({
                         </div>
                       </motion.div>
                     </div>
-                    {/* Hardware overlay — Dynamic Island + Status bar are part
-                        of the phone hardware, visible across splash + app. */}
+                    {/* Hardware overlay — Dynamic Island, status bar, and home
+                        indicator are all part of the phone hardware. Mounted
+                        at the .ios-screen-viewport level (above .phone-app-view)
+                        so they're statically visible across splash + app with
+                        no animation, no mount/unmount, no state-driven changes. */}
                     <div className="dynamic-island" aria-hidden="true" />
                     <div className="cc-statusbar" aria-hidden="true">
                       <span className="cc-time">9:41</span>
@@ -517,13 +520,12 @@ export default function Section3Device({
                         <IconBattery />
                       </span>
                     </div>
+                    <div
+                      className="home-indicator"
+                      style={{ transform: 'translateX(-50%)' }}
+                      aria-hidden="true"
+                    />
                   </div>
-                  {/* Home indicator — visual hardware element only. */}
-                  <div
-                    className="home-indicator"
-                    style={{ transform: 'translateX(-50%)' }}
-                    aria-hidden="true"
-                  />
                 </div>
               </div>
             </div>
