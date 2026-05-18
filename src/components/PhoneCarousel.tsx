@@ -69,10 +69,12 @@ export default function PhoneCarousel({ screens }: Props) {
     const current = activeIndexRef.current
     const offset = info.offset.x
     const velocity = info.velocity.x
+    // Easy-swipe thresholds — short flicks (low offset, high velocity) commit;
+    // a small 12%-of-viewport drag also commits.
     let next = current
-    if (offset < -viewportWidth * 0.2 || velocity < -400) {
+    if (offset < -viewportWidth * 0.12 || velocity < -250) {
       next = Math.min(current + 1, screens.length - 1)
-    } else if (offset > viewportWidth * 0.2 || velocity > 400) {
+    } else if (offset > viewportWidth * 0.12 || velocity > 250) {
       next = Math.max(current - 1, 0)
     }
     setActiveIndex(next)
