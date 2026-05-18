@@ -525,15 +525,18 @@ export default function Section3Device({
                             backgroundColor: '#000',
                           }}
                         >
-                          {/* Splash overlay — gold dot + LORAVO wordmark.
-                              Visible during the 300ms layoutId zoom and the
-                              700ms held splash, then fades out as content
-                              fades in over 400ms. */}
+                          {/* Splash overlay — opaque #0a0a0a surface with the
+                              gold logo. Sits ABOVE the content layer; fades
+                              out over 300ms BEFORE the content begins fading
+                              in (sequential, non-overlapping phases). */}
                           <motion.div
                             className="loravo-splash"
                             initial={{ opacity: 1 }}
                             animate={{ opacity: showSplash ? 1 : 0 }}
-                            transition={{ duration: 0.4, ease: 'easeOut' }}
+                            transition={{ duration: 0.3, ease: 'easeOut' }}
+                            style={{
+                              pointerEvents: showSplash ? 'auto' : 'none',
+                            }}
                           >
                             <span
                               className="loravo-splash-dot"
@@ -542,8 +545,9 @@ export default function Section3Device({
                             <span className="loravo-splash-wm">LORAVO</span>
                           </motion.div>
 
-                          {/* Content layer — scaled to match the iOS
-                              SCREEN_VIEWPORT, fades in as the splash fades. */}
+                          {/* Content layer — opaque #000 background so the
+                              splash never shows through. Fade-in waits 300ms
+                              for the splash to fully finish fading. */}
                           <motion.div
                             className="phone-app-content"
                             initial={{ opacity: 0, y: 8 }}
@@ -551,7 +555,11 @@ export default function Section3Device({
                               opacity: showSplash ? 0 : 1,
                               y: showSplash ? 8 : 0,
                             }}
-                            transition={{ duration: 0.4, ease: 'easeOut' }}
+                            transition={{
+                              duration: 0.4,
+                              ease: 'easeOut',
+                              delay: showSplash ? 0 : 0.3,
+                            }}
                           >
                             <div
                               className="phone-app-content-fit"

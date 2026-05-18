@@ -981,6 +981,8 @@ a {
   gap: 8px;
   font-size: 11px;
   color: var(--ink-78);
+  /* Opaque background so during horizontal slide the screens never bleed */
+  background: #000;
   /* Visual surface — drag must pass through to the carousel underneath */
   pointer-events: none;
 }
@@ -2361,6 +2363,7 @@ a {
   position: absolute;
   inset: 0;
   z-index: 4;
+  background: #000;
 }
 
 .phone-app-content-fit {
