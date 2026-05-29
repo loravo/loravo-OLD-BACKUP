@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { AnimatePresence } from 'framer-motion'
+import LoravoIntro from './components/LoravoIntro'
 import Starfield from './components/Starfield'
 import StageIndicator from './components/StageIndicator'
 import TopNav from './components/TopNav'
@@ -11,18 +13,23 @@ import Section5Access from './components/sections/Section5Access'
 
 const SECTION_COUNT = 5
 
-// Defocus cross-fade timings — do not improvise.
-// Outgoing: 1.4s, opacity 1→0 + blur 0→14px, starts at t=0.
-// Incoming: 1.4s, opacity 0→1 + blur 14→0, starts at t=0.4s (1.0s overlap).
-// Total perceived transition: 1.8s. After unlock, 300ms cooldown absorbs
-// trackpad inertia. Minimum gap between section changes: 2.1s.
-const T_OUTGOING_MS = 1400
-const T_INCOMING_DELAY_MS = 400
-const T_INCOMING_MS = 1400
-const T_TOTAL_MS = T_INCOMING_DELAY_MS + T_INCOMING_MS // 1800ms transition lock
+// Defocus cross-fade — blur-only, no scale.
+// Outgoing: 0.72s, opacity 1→0 + blur 0→22px, starts at t=0.
+// Incoming: 0.72s, opacity 0→1 + blur 22→0, starts at t=0.22s
+//   (~30% into outgoing; ~0.5s overlap at depth).
+// Easing: cubic-bezier(0.16, 1, 0.3, 1) — long decelerating tail.
+// Total perceived transition: 0.94s. After unlock, 300ms cooldown absorbs
+// trackpad inertia. Minimum gap between section changes: 1.24s.
+const T_OUTGOING_MS = 720
+const T_INCOMING_DELAY_MS = 220
+const T_INCOMING_MS = 720
+const T_TOTAL_MS = T_INCOMING_DELAY_MS + T_INCOMING_MS // 940ms transition lock
 const T_COOLDOWN_MS = 300
 const WHEEL_DELTA_THRESHOLD = 30
 const WHEEL_THROTTLE_MS = 80
+
+// Post-intro scroll lock — user appreciates the hero before scrolling.
+const INTRO_INPUT_LOCK_MS = 2500
 
 type AppPhase = 'idle' | 'transitioning'
 
@@ -31,25 +38,42 @@ export default function App() {
   const [prevIdx, setPrevIdx] = useState<number | null>(null)
   const [phase, setPhase] = useState<AppPhase>('idle')
   const [interactiveIdx, setInteractiveIdx] = useState<number | null>(0)
-  // Boot reveal: section 0's content must paint hidden, then animate in.
-  const [bootReady, setBootReady] = useState(false)
+  // Intro gates everything: section 0 reveals + scroll input.
+  // loaderExiting flips at the START of the wordmark fade (t=2.9s) so the
+  // hero's opacity starts rising while the loader bg is still solid — by the
+  // time the bg dissolves the hero is already most of the way in, so the
+  // emerging crossfade has no empty-black frame.
+  // introDone flips at the START of the loader bg dissolve (t=3.8s) — kept
+  // as a secondary gate (starfield, scroll-input unlock, etc).
+  // loaderMounted flips at the END of the dissolve (t=4.4s), at which point
+  // the loader is fully transparent and the unmount is invisible.
+  const [loaderExiting, setLoaderExiting] = useState(false)
+  const [introDone, setIntroDone] = useState(false)
+  const [loaderMounted, setLoaderMounted] = useState(true)
+  const bootReady = introDone
 
   const lockRef = useRef(false)
   const cooldownRef = useRef(false)
+  // Locked from boot; unlocks INTRO_INPUT_LOCK_MS after the intro completes
+  // so the hero gets a quiet beat before the user can scroll past it.
+  const introInputLockedRef = useRef(true)
   const lastWheelTimeRef = useRef(0)
   const timersRef = useRef<number[]>([])
 
-  // Boot: paint once with revealing=false, then on next frame flip to true so
-  // the initial reveal choreography plays for section I.
   useEffect(() => {
-    const r1 = requestAnimationFrame(() => {
-      const r2 = requestAnimationFrame(() => setBootReady(true))
-      timersRef.current.push(r2)
-    })
-    timersRef.current.push(r1)
+    if (!introDone) return
+    const t = window.setTimeout(() => {
+      introInputLockedRef.current = false
+    }, INTRO_INPUT_LOCK_MS)
+    timersRef.current.push(t)
+    return () => {
+      window.clearTimeout(t)
+    }
+  }, [introDone])
+
+  useEffect(() => {
     return () => {
       timersRef.current.forEach((t) => {
-        cancelAnimationFrame(t)
         window.clearTimeout(t)
       })
       timersRef.current = []
@@ -95,7 +119,7 @@ export default function App() {
   useEffect(() => {
     const handleWheel = (e: WheelEvent) => {
       e.preventDefault()
-      if (lockRef.current || cooldownRef.current) return
+      if (introInputLockedRef.current || lockRef.current || cooldownRef.current) return
       const now = performance.now()
       if (now - lastWheelTimeRef.current < WHEEL_THROTTLE_MS) return
       lastWheelTimeRef.current = now
@@ -111,7 +135,7 @@ export default function App() {
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.repeat) return
-      if (lockRef.current || cooldownRef.current) return
+      if (introInputLockedRef.current || lockRef.current || cooldownRef.current) return
       if (
         e.key === 'ArrowDown' ||
         e.key === 'PageDown' ||
@@ -144,7 +168,7 @@ export default function App() {
     }
     const onEnd = (e: TouchEvent) => {
       if (startY == null) return
-      if (lockRef.current || cooldownRef.current) {
+      if (introInputLockedRef.current || lockRef.current || cooldownRef.current) {
         startY = null
         return
       }
@@ -189,13 +213,29 @@ export default function App() {
 
   return (
     <>
-      <Starfield />
+      <Starfield introDone={introDone} />
+      <AnimatePresence>
+        {loaderMounted && (
+          <LoravoIntro
+            key="intro"
+            onExitStart={() => setLoaderExiting(true)}
+            onDissolveStart={() => setIntroDone(true)}
+            onComplete={() => setLoaderMounted(false)}
+          />
+        )}
+      </AnimatePresence>
       <TopNav
         currentIdx={currentIdx}
         onJump={goTo}
         transitioning={phase === 'transitioning'}
+        introDone={introDone}
       />
-      <Section1Opening {...sectionProps(0)} heroAnimating={heroAnimating} />
+      <Section1Opening
+        {...sectionProps(0)}
+        heroAnimating={heroAnimating}
+        introDone={introDone}
+        loaderExiting={loaderExiting}
+      />
       <Section2Manifesto {...sectionProps(1)} />
       <Section3Device {...sectionProps(2)} />
       <Section4Engine {...sectionProps(3)} />
@@ -204,6 +244,7 @@ export default function App() {
         currentIdx={currentIdx}
         transitioning={phase === 'transitioning'}
         onJump={goTo}
+        introDone={introDone}
       />
     </>
   )

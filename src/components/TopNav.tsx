@@ -1,18 +1,12 @@
-import { useState } from 'react'
 import { motion } from 'framer-motion'
 
 type Props = {
   currentIdx: number
   onJump: (idx: number) => void
   transitioning: boolean
+  introDone: boolean
 }
 
-// Section → nav item mapping.
-//   Section II (idx 1, MANIFESTO)   → Philosophy
-//   Section III (idx 2, DEVICE)     → Product
-//   Section IV (idx 3, ENGINE)      → Intelligence
-//   Section V (idx 4, ACCESS)       → Access
-//   Section I (idx 0, OPENING)      → no nav match — pill hidden
 const NAV_ITEMS: { label: string; sectionIdx: number }[] = [
   { label: 'Philosophy', sectionIdx: 1 },
   { label: 'Product', sectionIdx: 2 },
@@ -20,27 +14,18 @@ const NAV_ITEMS: { label: string; sectionIdx: number }[] = [
   { label: 'Access', sectionIdx: 4 },
 ]
 
-const PILL_TRANSITION = {
-  layout: {
-    type: 'spring' as const,
-    stiffness: 350,
-    damping: 30,
-    mass: 0.8,
-  },
-  opacity: { duration: 0.2, ease: 'easeOut' as const },
-}
-
-export default function TopNav({ currentIdx, onJump, transitioning }: Props) {
-  const [hovered, setHovered] = useState<string | null>(null)
-
+export default function TopNav({ currentIdx, onJump, transitioning, introDone }: Props) {
   const activeLabel =
     NAV_ITEMS.find((item) => item.sectionIdx === currentIdx)?.label ?? null
 
-  // Pill target: hovered item wins; otherwise active section's item; else none.
-  const pillTarget = hovered ?? activeLabel
-
   return (
-    <nav className="top-nav" aria-label="Primary">
+    <motion.nav
+      className="top-nav"
+      aria-label="Primary"
+      initial={{ opacity: 0, y: 12 }}
+      animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+      transition={{ duration: 0.5, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+    >
       <button
         type="button"
         className="top-nav-brand"
@@ -50,31 +35,17 @@ export default function TopNav({ currentIdx, onJump, transitioning }: Props) {
         <span className="top-nav-dot" aria-hidden="true" />
         <span className="top-nav-brand-text">Loravo</span>
       </button>
-      <ul
-        className="top-nav-links"
-        onMouseLeave={() => setHovered(null)}
-      >
+      <ul className="top-nav-links">
         {NAV_ITEMS.map((item) => {
-          const isPillHere = pillTarget === item.label
           const isActive = activeLabel === item.label
           return (
-            <li key={item.label} onMouseEnter={() => setHovered(item.label)}>
+            <li key={item.label}>
               <button
                 type="button"
                 className={`top-nav-link${isActive ? ' active' : ''}`}
                 onClick={() => onJump(item.sectionIdx)}
                 disabled={transitioning}
               >
-                {isPillHere && (
-                  <motion.span
-                    layoutId="nav-pill"
-                    className="top-nav-pill"
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={PILL_TRANSITION}
-                    aria-hidden="true"
-                  />
-                )}
                 <span className="top-nav-label">{item.label}</span>
               </button>
             </li>
@@ -84,6 +55,6 @@ export default function TopNav({ currentIdx, onJump, transitioning }: Props) {
       <button type="button" className="top-nav-cta">
         Join
       </button>
-    </nav>
+    </motion.nav>
   )
 }

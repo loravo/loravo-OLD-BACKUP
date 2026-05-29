@@ -21,16 +21,16 @@
 
   /* === Cinematic motion tokens (do not improvise) === */
   /* Defocus cross-fade: pure opacity + filter blur, no spatial translation. */
-  --ease-section: cubic-bezier(0.4, 0, 0.6, 1);
+  --ease-section: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-in-section: cubic-bezier(0.16, 1, 0.3, 1); /* in-section content reveal only */
   --ease-marker: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-fade-out: cubic-bezier(0.4, 0, 1, 1);
   --ease-fade-in: cubic-bezier(0, 0, 0.2, 1);
 
-  --dur-section-out: 1.4s;
-  --dur-section-in: 1.4s;
-  --dur-section-overlap: 0.4s; /* incoming begins this long after outgoing starts */
-  --section-blur-peak: 14px;
+  --dur-section-out: 0.72s;
+  --dur-section-in: 0.72s;
+  --dur-section-overlap: 0.22s; /* incoming begins this long after outgoing starts (~30% into outgoing) */
+  --section-blur-peak: 22px;
   --dur-line-reveal: 0.9s;
   --dur-marker: 1.4s;
   --dur-label-fade: 0.5s;
@@ -88,6 +88,45 @@ button {
 a {
   color: inherit;
   text-decoration: none;
+}
+
+/* ============================================================
+   LORAVO INTRO — first-load session-gated overlay (Richard-Mille
+   posture). Sits above everything; unskippable; ~4.8s total.
+   ============================================================ */
+
+.loravo-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 28px;
+  pointer-events: auto;
+}
+
+.loravo-intro-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--gold);
+  box-shadow: 0 0 14px rgba(212, 168, 90, 0.55);
+  will-change: transform, opacity;
+}
+
+.loravo-intro-wm {
+  font-family: var(--display);
+  font-weight: 500;
+  letter-spacing: 0.35em;
+  font-size: clamp(2.2rem, 3.4vw, 3.4rem);
+  color: var(--gold);
+  text-transform: uppercase;
+  /* letter-spacing pushes the last letter rightward — indent for visual center */
+  text-indent: 0.35em;
+  will-change: transform, opacity;
 }
 
 /* ============================================================
@@ -286,7 +325,7 @@ a {
   font-style: normal;
   font-size: 17px;
   letter-spacing: 0.02em;
-  color: var(--ink-100);
+  color: rgba(214, 198, 170, 0.7);
   text-transform: none;
 }
 
@@ -304,37 +343,27 @@ a {
   align-items: center;
   font-family: var(--sans);
   font-size: 14px;
-  font-weight: 400;
-  letter-spacing: 0.02em;
+  font-weight: 100;
+  letter-spacing: 0.22em;
   text-transform: none;
-  color: var(--ink-70);
+  color: rgba(214, 198, 170, 0.7);
   background: transparent;
   border: none;
   padding: 6px 14px;
   cursor: pointer;
   border-radius: 9999px;
   transition: color 0.2s var(--ease-fade-in);
+  /* Subtle shadow so links stay legible over photographic sections */
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .top-nav-link:hover,
 .top-nav-link.active {
-  color: var(--ink-100);
+  color: rgba(214, 198, 170, 0.95);
 }
 
 .top-nav-link:disabled {
   cursor: default;
-}
-
-/* Magnetic pill — Framer Motion layoutId-driven; glides between nav items.
-   Sits behind the label via z-index. Faint gold, no shadow, no glow. */
-.top-nav-pill {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  background: rgba(212, 168, 90, 0.06);
-  border: 1px solid rgba(212, 168, 90, 0.25);
-  border-radius: 9999px;
-  pointer-events: none;
 }
 
 .top-nav-label {
@@ -342,26 +371,35 @@ a {
   z-index: 1;
 }
 
+/* Active section gets a 1px gold underline under just the label, not the
+   whole button — feels like marginalia, not a button state. */
+.top-nav-link.active .top-nav-label {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+}
+
 .top-nav-cta {
   background: transparent;
-  border: 1px solid var(--gold);
-  color: var(--gold);
-  padding: 9px 22px;
+  border: 1px solid rgba(212, 168, 90, 0.35);
+  color: rgba(214, 198, 170, 0.85);
+  padding: 5px 14px;
   font-family: var(--sans);
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.02em;
+  font-weight: 300;
+  letter-spacing: 0.04em;
   text-transform: none;
   cursor: pointer;
-  border-radius: 999px;
+  border-radius: 2px;
   transition:
-    background 0.25s var(--ease-fade-in),
+    border-color 0.25s var(--ease-fade-in),
     color 0.25s var(--ease-fade-in);
 }
 
 .top-nav-cta:hover {
-  background: var(--gold);
-  color: #000;
+  border-color: var(--gold);
+  color: rgba(214, 198, 170, 1);
 }
 
 @media (max-width: 1024px) {
@@ -453,33 +491,264 @@ a {
 }
 
 /* ============================================================
-   SECTION II — MANIFESTO (left headline + right block)
+   SECTION II — MANIFESTO (full-bleed image + editorial overlay)
    ============================================================ */
 
 .statement {
-  align-items: stretch;
-  justify-content: space-between;
-  padding: 0 96px;
-  gap: 64px;
+  padding: 0;
+  position: relative;
+  overflow: hidden;
 }
 
-.statement-left {
-  flex: 1 1 0;
+.manifesto-bg {
+  position: absolute;
+  /* 12px buffer so the ±8px pan never exposes a section edge. */
+  inset: -12px;
+  z-index: 0;
+  margin: 0;
+  overflow: hidden;
+  will-change: transform;
+  animation: manifesto-pan 30s ease-in-out infinite;
+}
+
+.manifesto-bg img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center right;
+  transform-origin: center;
+  will-change: transform;
+  /* Faint amber cast + slight desat — pulls the scene into a single
+     candlelit tonal range so type and image feel of the same world. */
+  filter: saturate(0.92) sepia(0.06);
+  /* Slow scale 1.06 -> 1.0 -> 1.06 over 24s — combined with the parent
+     pan this reads as a slow camera push, not a straight zoom. */
+  animation: manifesto-ken-burns 24s ease-in-out infinite;
+}
+
+@keyframes manifesto-ken-burns {
+  0%   { transform: scale(1.06); }
+  50%  { transform: scale(1); }
+  100% { transform: scale(1.06); }
+}
+
+/* Tiny asymmetric drift, never exceeds ±8px on either axis so it stays
+   within the .manifesto-bg's 12px inset buffer. */
+@keyframes manifesto-pan {
+  0%   { transform: translate(0, 0); }
+  25%  { transform: translate(6px, -4px); }
+  50%  { transform: translate(8px, 4px); }
+  75%  { transform: translate(-4px, 6px); }
+  100% { transform: translate(0, 0); }
+}
+
+.manifesto-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(0, 0, 0, 0.63) 0%,
+    rgba(0, 0, 0, 0.29) 45%,
+    rgba(0, 0, 0, 0.06) 75%,
+    rgba(0, 0, 0, 0.12) 100%
+  );
+}
+
+.manifesto-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 125% 105% at 45% 40%,
+    transparent 45%,
+    rgba(0, 0, 0, 0.70) 100%
+  );
+}
+
+.manifesto-content {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+
+.manifesto-zone {
+  position: absolute;
   display: flex;
   flex-direction: column;
-  justify-content: center;
+}
+
+.manifesto-zone--hero {
+  top: 28%;
+  left: 18vw;
+  max-width: 50vw;
   align-items: flex-start;
   text-align: left;
 }
 
+.manifesto-zone--lower-left {
+  top: 62%;
+  left: 7vw;
+  max-width: 42vw;
+  align-items: flex-start;
+  text-align: left;
+  gap: 20px;
+  /* Slower, smaller drift than the background pan — the column should read
+     as foreground, breathing more gently than the image behind it. */
+  animation: manifesto-text-float 16s ease-in-out infinite;
+}
+
+/* Side-by-side row: body trio on the left, feature list on the right —
+   reads as a single two-column unit anchored to the lower-left third. */
+.manifesto-cluster-row {
+  display: flex;
+  gap: 18px;
+  align-items: flex-start;
+}
+
+.manifesto-trio {
+  flex: 0 0 auto;
+  min-width: 200px;
+}
+
+@keyframes manifesto-text-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-3px); }
+}
+
+.manifesto-feature-list {
+  list-style: none;
+  padding: 0 0 0 16px;
+  margin: 0;
+  position: relative;
+  width: 200px;
+  flex: 0 0 200px;
+}
+
+/* Thin vertical white rule running the full height of the list */
+.manifesto-feature-list::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(214, 198, 170, 0.2);
+}
+
+.manifesto-feature-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 10px 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  font-weight: 300;
+  text-transform: uppercase;
+  color: rgba(214, 198, 170, 0.50);
+  border-bottom: 1px solid rgba(214, 198, 170, 0.1);
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
+  mix-blend-mode: soft-light;
+}
+
+.manifesto-feature-item:last-child {
+  border-bottom: none;
+}
+
+/* First row drops its top padding so the first label sits at the same
+   baseline-top as "One intelligent layer." */
+.manifesto-feature-item:first-child {
+  padding-top: 0;
+}
+
+.manifesto-feature-plus {
+  /* Inherits warm tone from .manifesto-feature-item, slightly recessed. */
+  opacity: 0.8;
+  font-weight: 200;
+}
+
+/* Zero default browser margins on the column's direct children so the
+   24px flex gap is the only thing setting vertical rhythm. */
+.manifesto-zone--lower-left > * {
+  margin: 0;
+}
+
+/* Keep the two-line headline tight — it's one phrase split across lines. */
+.manifesto-headline-pair {
+  display: flex;
+  flex-direction: column;
+}
+
+.manifesto-headline-pair > * {
+  margin: 0;
+}
+
+/* Pairs the eyebrow with its real headline so it doesn't read as orphaned
+   under the upper-left accent. 16px gap inside the group; the zone's
+   24px gap then separates this group from the trio below. */
+.manifesto-headline-group {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.manifesto-headline-group > * {
+  margin: 0;
+}
+
+.manifesto-headline {
+  font-family: var(--serif);
+  font-style: italic;
+  font-weight: 300;
+  font-size: clamp(25px, 2.7vw, 41px);
+  line-height: 1.05;
+  letter-spacing: 0.02em;
+  margin: 0;
+  /* Soft dark glow so the type sits into the shadow, not on top of it. */
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
+  /* Two layers composited onto the glyph shape: top horizontal sweep
+     (animates) carries the highlight band; bottom vertical depth gradient
+     (static) keeps the metallic gold look. */
+  background:
+    linear-gradient(
+      90deg,
+      transparent 0%,
+      transparent 40%,
+      rgba(255, 233, 184, 0.85) 50%,
+      transparent 60%,
+      transparent 100%
+    ),
+    linear-gradient(180deg, #e8c179 0%, var(--gold) 50%, #b08537 100%);
+  background-size: 220% 100%, 100% 100%;
+  background-position: 100% 0, 0 0;
+  background-repeat: no-repeat, no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  /* Slowed dramatically so the highlight pass reads as rare candlelight,
+     not a constant sparkle. */
+  animation: manifesto-headline-shimmer 18s ease-in-out infinite;
+}
+
+@keyframes manifesto-headline-shimmer {
+  0%   { background-position: 100% 0, 0 0; }
+  100% { background-position: -100% 0, 0 0; }
+}
+
 .statement-line {
   font-family: var(--serif);
-  font-size: clamp(2.6rem, 5.2vw, 4.8rem);
-  line-height: 1.05;
+  font-size: clamp(28px, 3vw, 46px);
+  line-height: 1.15;
   letter-spacing: 0;
   font-weight: 400;
   font-style: normal;
   color: var(--ink-100);
+  /* Soft drop-shadow so white serif locks contrast over the photo */
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .statement-line.italic {
@@ -487,55 +756,121 @@ a {
   font-style: italic;
   font-weight: 400;
   letter-spacing: 0;
-  color: var(--gold);
+  /* Sweepable gold gradient + background-clip:text so the same shimmer
+     pass works on the italic line. Delayed 3s so the two gold words
+     don't shimmer in unison. */
+  background: linear-gradient(
+    90deg,
+    var(--gold) 0%,
+    var(--gold) 40%,
+    #ffe9b8 50%,
+    var(--gold) 60%,
+    var(--gold) 100%
+  );
+  background-size: 220% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: manifesto-italic-shimmer 18s ease-in-out infinite;
+  animation-delay: 9s;
 }
 
-.manifesto-block {
-  flex: 0 0 320px;
-  align-self: flex-start;
-  margin-top: 12vh;
+@keyframes manifesto-italic-shimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.manifesto-trio {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 2px;
 }
 
-.manifesto-eyebrow {
+.manifesto-statement {
+  font-family: var(--serif);
+  font-size: clamp(14px, 1.05vw, 17px);
+  line-height: 1.7;
+  letter-spacing: 0.02em;
+  font-weight: 300;
+  font-style: normal;
+  /* Warm amber-grey pulled from the image's candlelight palette. */
+  color: rgba(214, 198, 170, 0.50);
+  margin: 0;
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
+  mix-blend-mode: soft-light;
+}
+
+.manifesto-scroll {
+  position: absolute;
+  bottom: 4vh;
+  left: 7vw;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  pointer-events: none;
+}
+
+/* "The world is yours." sits at 0.7 opacity so it reads as a quiet accent
+   rather than competing with the main statement below. Specificity must
+   beat .section[data-revealing='true'] .reveal which sets opacity: 1. */
+.section[data-revealing='true'] .manifesto-headline.reveal {
+  opacity: 0.60;
+}
+
+/* Section II only: blend the eyebrow into the candlelit palette. */
+.manifesto-zone--lower-left .section-label.gold {
+  font-weight: 300;
+  letter-spacing: 0.24em;
+  text-shadow: 0 0 18px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
+  mix-blend-mode: soft-light;
+  opacity: 0.9;
+}
+
+.manifesto-scroll-line {
+  display: block;
+  width: 1px;
+  height: 32px;
+  background: var(--gold);
+  opacity: 0.5;
+  animation: manifesto-scroll-drift 2.5s ease-in-out infinite;
+}
+
+@keyframes manifesto-scroll-drift {
+  0%, 100% { transform: translateY(0); opacity: 0.5; }
+  50%      { transform: translateY(2px); opacity: 0.7; }
+}
+
+.manifesto-scroll-label {
   font-family: var(--mono);
-  font-size: 11px;
-  letter-spacing: 0.2em;
+  font-size: 9px;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--gold);
-  margin: 0 0 6px 0;
-}
-
-.manifesto-rule {
-  display: block;
-  width: 80px;
-  height: 1px;
-  background: var(--gold);
-  margin: 0 0 14px 0;
-}
-
-.manifesto-line {
-  font-family: var(--mono);
-  font-size: 14px;
-  letter-spacing: 0.05em;
-  line-height: 1.6;
-  text-transform: uppercase;
-  color: var(--ink-78);
-  margin: 0;
+  opacity: 0.5;
 }
 
 @media (max-width: 1024px) {
-  .statement {
-    flex-direction: column;
-    padding: 0 24px;
-    justify-content: center;
-    gap: 32px;
+  .manifesto-zone--hero {
+    top: 14vh;
+    left: 8vw;
+    max-width: 80vw;
   }
-  .manifesto-block {
-    margin-top: 0;
-    flex: 0 0 auto;
+  .manifesto-zone--lower-left {
+    top: auto;
+    bottom: 8vh;
+    left: 6vw;
+    max-width: 80vw;
+  }
+  .manifesto-cluster-row {
+    flex-direction: column;
+    gap: 20px;
+  }
+  .manifesto-feature-list,
+  .manifesto-trio {
+    width: 100%;
+    flex: 1 1 auto;
   }
 }
 
@@ -1670,7 +2005,7 @@ a {
   z-index: 10;
   display: flex;
   align-items: center;
-  gap: 28px;
+  gap: 44px;
   pointer-events: auto;
 }
 
@@ -1686,8 +2021,11 @@ a {
   letter-spacing: 0.4em;
   text-transform: uppercase;
   color: var(--gold);
+  font-weight: 500;
   position: relative;
   height: 14px;
+  /* Same shadow as the nav links — keeps the label legible over photo sections */
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
 }
 
 .stage-label {
@@ -1717,7 +2055,7 @@ a {
   font-family: var(--mono);
   font-size: 11px;
   letter-spacing: 0.18em;
-  color: var(--ink-30);
+  color: rgba(214, 198, 170, 0.4);
   background: none;
   border: none;
   padding: 4px 0 4px 22px;
@@ -1729,6 +2067,8 @@ a {
 
 .stage-number[data-active='true'] {
   color: var(--gold);
+  /* Soft slow opacity pulse so the active marker feels live. */
+  animation: stage-active-pulse 4s ease-in-out infinite;
 }
 
 .stage-marker {
@@ -1741,6 +2081,14 @@ a {
   transform: translateY(0);
   transition: transform var(--dur-marker) var(--ease-marker);
   pointer-events: none;
+  /* Same pulse as the active numeral — opacity only, so React's inline
+     transform: translateY(...) for row positioning is untouched. */
+  animation: stage-active-pulse 4s ease-in-out infinite;
+}
+
+@keyframes stage-active-pulse {
+  0%, 100% { opacity: 1; }
+  50%      { opacity: 0.6; }
 }
 
 @media (max-width: 1024px) {
@@ -1767,6 +2115,27 @@ a {
     transition: opacity 0.2s linear !important;
     transform: none !important;
     filter: none !important;
+  }
+
+  /* Section II ambient motion — all paused. */
+  .manifesto-bg,
+  .manifesto-bg img,
+  .manifesto-grain,
+  .manifesto-headline,
+  .statement-line.italic,
+  .manifesto-zone--lower-left,
+  .stage-marker,
+  .stage-number[data-active='true'],
+  .manifesto-scroll-line {
+    animation: none;
+  }
+  .manifesto-bg,
+  .manifesto-bg img {
+    transform: none;
+  }
+  /* New layout doesn't use translateY centering; just kill the animation. */
+  .manifesto-zone--lower-left {
+    transform: none;
   }
 }
 

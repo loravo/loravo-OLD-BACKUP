@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { motion } from 'framer-motion'
 
 const ROMANS = ['I', 'II', 'III', 'IV', 'V'] as const
 const LABELS = ['OPENING', 'MANIFESTO', 'DEVICE', 'ENGINE', 'ACCESS'] as const
@@ -7,12 +8,14 @@ type Props = {
   currentIdx: number
   transitioning: boolean
   onJump: (idx: number) => void
+  introDone: boolean
 }
 
 export default function StageIndicator({
   currentIdx,
   transitioning,
   onJump,
+  introDone,
 }: Props) {
   const buttonRefs = useRef<Array<HTMLButtonElement | null>>([])
   const [markerY, setMarkerY] = useState(0)
@@ -65,10 +68,13 @@ export default function StageIndicator({
   }, [currentIdx])
 
   return (
-    <div
+    <motion.div
       className="stage-indicator"
       data-locked={transitioning ? 'true' : 'false'}
       aria-label="Section navigation"
+      initial={{ opacity: 0, y: 12 }}
+      animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+      transition={{ duration: 0.5, delay: 0.62, ease: [0.22, 1, 0.36, 1] }}
     >
       <div className="stage-label-slot" aria-hidden="true">
         <span
@@ -102,6 +108,6 @@ export default function StageIndicator({
           </button>
         ))}
       </div>
-    </div>
+    </motion.div>
   )
 }

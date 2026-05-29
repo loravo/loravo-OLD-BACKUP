@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 
 type Star = {
   left: number
@@ -7,6 +7,7 @@ type Star = {
 }
 
 const STAR_COUNT = 56
+const REVEAL_MS = 1400
 
 function seededRandom(seed: number) {
   // mulberry32 — deterministic so SSR/hydration don't mismatch and
@@ -21,8 +22,13 @@ function seededRandom(seed: number) {
   }
 }
 
-export default function Starfield() {
+type Props = {
+  introDone: boolean
+}
+
+export default function Starfield({ introDone }: Props) {
   const ref = useRef<HTMLDivElement>(null)
+  const [driftActive, setDriftActive] = useState(false)
 
   const stars = useMemo<Star[]>(() => {
     const rand = seededRandom(0x10ad70)
@@ -38,11 +44,22 @@ export default function Starfield() {
     return out
   }, [])
 
+  // Drift must NOT run during the opacity reveal — a translating layer
+  // alpha-blended through the loader's dissolve produces uneven, clumpy
+  // star reveal. Gate it behind a single-shot timer that fires only after
+  // the reveal fade completes, so the starfield stays a static plane while
+  // it's being faded in.
   useEffect(() => {
+    if (!introDone) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    const t = window.setTimeout(() => setDriftActive(true), REVEAL_MS)
+    return () => window.clearTimeout(t)
+  }, [introDone])
+
+  useEffect(() => {
+    if (!driftActive) return
     const el = ref.current
     if (!el) return
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
     let raf = 0
     let last = performance.now()
@@ -62,10 +79,18 @@ export default function Starfield() {
     })
 
     return () => cancelAnimationFrame(raf)
-  }, [])
+  }, [driftActive])
 
   return (
-    <div className="starfield" ref={ref} aria-hidden="true">
+    <div
+      className="starfield"
+      ref={ref}
+      aria-hidden="true"
+      style={{
+        opacity: introDone ? 1 : 0,
+        transition: `opacity ${REVEAL_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+      }}
+    >
       {stars.map((s, i) => (
         <span
           key={i}
