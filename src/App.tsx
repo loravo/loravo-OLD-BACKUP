@@ -13,17 +13,15 @@ import Section5Access from './components/sections/Section5Access'
 
 const SECTION_COUNT = 5
 
-// Defocus cross-fade — blur-only, no scale.
-// Outgoing: 0.72s, opacity 1→0 + blur 0→22px, starts at t=0.
-// Incoming: 0.72s, opacity 0→1 + blur 22→0, starts at t=0.22s
-//   (~30% into outgoing; ~0.5s overlap at depth).
-// Easing: cubic-bezier(0.16, 1, 0.3, 1) — long decelerating tail.
-// Total perceived transition: 0.94s. After unlock, 300ms cooldown absorbs
-// trackpad inertia. Minimum gap between section changes: 1.24s.
-const T_OUTGOING_MS = 720
-const T_INCOMING_DELAY_MS = 220
-const T_INCOMING_MS = 720
-const T_TOTAL_MS = T_INCOMING_DELAY_MS + T_INCOMING_MS // 940ms transition lock
+// Defocus cross-fade timings — do not improvise.
+// Outgoing: 1.4s, opacity 1→0 + blur 0→14px, starts at t=0.
+// Incoming: 1.4s, opacity 0→1 + blur 14→0, starts at t=0.4s (1.0s overlap).
+// Total perceived transition: 1.8s. After unlock, 300ms cooldown absorbs
+// trackpad inertia. Minimum gap between section changes: 2.1s.
+const T_OUTGOING_MS = 1400
+const T_INCOMING_DELAY_MS = 400
+const T_INCOMING_MS = 1400
+const T_TOTAL_MS = T_INCOMING_DELAY_MS + T_INCOMING_MS // 1800ms transition lock
 const T_COOLDOWN_MS = 300
 const WHEEL_DELTA_THRESHOLD = 30
 const WHEEL_THROTTLE_MS = 80

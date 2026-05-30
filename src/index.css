@@ -21,16 +21,16 @@
 
   /* === Cinematic motion tokens (do not improvise) === */
   /* Defocus cross-fade: pure opacity + filter blur, no spatial translation. */
-  --ease-section: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-section: cubic-bezier(0.4, 0, 0.6, 1);
   --ease-in-section: cubic-bezier(0.16, 1, 0.3, 1); /* in-section content reveal only */
   --ease-marker: cubic-bezier(0.65, 0, 0.35, 1);
   --ease-fade-out: cubic-bezier(0.4, 0, 1, 1);
   --ease-fade-in: cubic-bezier(0, 0, 0.2, 1);
 
-  --dur-section-out: 0.72s;
-  --dur-section-in: 0.72s;
-  --dur-section-overlap: 0.22s; /* incoming begins this long after outgoing starts (~30% into outgoing) */
-  --section-blur-peak: 22px;
+  --dur-section-out: 1.4s;
+  --dur-section-in: 1.4s;
+  --dur-section-overlap: 0.4s; /* incoming begins this long after outgoing starts */
+  --section-blur-peak: 14px;
   --dur-line-reveal: 0.9s;
   --dur-marker: 1.4s;
   --dur-label-fade: 0.5s;
