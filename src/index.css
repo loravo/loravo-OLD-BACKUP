@@ -291,8 +291,29 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  /* Resting state matches commit 4223ec3 exactly: no background, no
+     backdrop-filter, no shadow, no border — clean nav floating over the
+     photo. The transition declaration is invisible at rest and only
+     governs how the glass eases in/out on hover. */
   padding: 28px 56px;
   pointer-events: auto;
+  transition:
+    background-color 450ms ease-in-out,
+    backdrop-filter 450ms ease-in-out,
+    -webkit-backdrop-filter 450ms ease-in-out,
+    padding-top 450ms ease-in-out,
+    padding-bottom 450ms ease-in-out;
+}
+
+.top-nav:hover {
+  /* Liquid-glass appears ONLY on hover. ~10% taller (28px → 31px each side),
+     flat translucent tint, 5px backdrop blur. No bottom edge line.
+     Header is fixed, so the height growth does not shift content below. */
+  padding-top: 31px;
+  padding-bottom: 31px;
+  background: rgba(24, 20, 16, 0.16);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
 }
 
 .top-nav-brand {
@@ -371,13 +392,30 @@ a {
   z-index: 1;
 }
 
-/* Active section gets a 1px gold underline under just the label, not the
-   whole button — feels like marginalia, not a button state. */
-.top-nav-link.active .top-nav-label {
-  text-decoration: underline;
-  text-decoration-color: var(--gold);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
+/* Animated gold underline — wipes in left-to-right on hover, stays for the
+   active tab. Single primitive shared by hover + active, no stacked
+   indicators. Scoped to label width (not the whole button). */
+.top-nav-label::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -5px;
+  height: 1px;
+  background: var(--gold);
+  /* Subtle reflective gold sheen — reuses --gold-dim, scales with the
+     transform so the bloom fades in/out with the line. */
+  box-shadow: 0 0 6px var(--gold-dim);
+  transform: scaleX(0);
+  transform-origin: left center;
+  /* easeInOutCubic — soft start, soft finish, no overshoot. */
+  transition: transform 600ms cubic-bezier(0.65, 0, 0.35, 1);
+  pointer-events: none;
+}
+
+.top-nav-link:hover .top-nav-label::after,
+.top-nav-link.active .top-nav-label::after {
+  transform: scaleX(1);
 }
 
 .top-nav-cta {
@@ -408,6 +446,26 @@ a {
   }
   .top-nav-links {
     display: none;
+  }
+}
+
+/* Reduced-motion: skip the hover-driven nav animations. Active underline
+   remains as a static indicator. */
+@media (prefers-reduced-motion: reduce) {
+  .top-nav,
+  .top-nav-label::after {
+    transition: none;
+  }
+  .top-nav:hover {
+    /* Match resting (no glass) so hover does nothing in reduced motion. */
+    padding-top: 28px;
+    padding-bottom: 28px;
+    background: transparent;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .top-nav-link:hover .top-nav-label::after {
+    transform: scaleX(0);
   }
 }
 
