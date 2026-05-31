@@ -46,13 +46,10 @@ export default function Section1Opening({
         <motion.p className="section-label" {...reveal(0)}>
           I &mdash; Opening
         </motion.p>
-        <motion.h1 className="wordmark" {...reveal(0.10)}>
-          LORAVO
-        </motion.h1>
         <div className="tagline">
-          <motion.p {...reveal(0.25)}>Global awareness.</motion.p>
-          <motion.p {...reveal(0.40)}>Real-time intelligence.</motion.p>
-          <motion.p {...reveal(0.55)}>Only what matters.</motion.p>
+          <motion.p {...reveal(0.20)}>Global awareness.</motion.p>
+          <motion.p {...reveal(0.35)}>Real-time intelligence.</motion.p>
+          <motion.p {...reveal(0.50)}>Only what matters.</motion.p>
         </div>
       </div>
       <div className="opening-right" aria-hidden="true">

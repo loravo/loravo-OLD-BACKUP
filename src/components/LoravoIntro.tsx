@@ -1,19 +1,18 @@
 import { useEffect, useState } from 'react'
 import { motion } from 'framer-motion'
+import ParticleWordmark, { INTRO_TIMELINE } from './ParticleWordmark'
 
-const HOLD_MS = 2900
-const RM_TOTAL_MS = 300
+const OVERLAY_FADE_S = 0.45 // reduced-motion overlay cross-fade duration
 
 type Props = {
   onComplete: () => void
-  // Fires the instant the wordmark begins its exit (phase -> leaving).
-  // Parent uses this to start the hero/page reveal so its opacity is already
-  // rising while the loader bg is still solid — the hero then emerges as
-  // the bg dissolves over it.
+  // Fires the instant the particle dissipate phase begins. Parent uses
+  // this to start the hero/page reveal so its opacity is already rising
+  // while the intro overlay is mid-cross-fade — no black gap.
   onExitStart?: () => void
-  // Fires the instant the wordmark exit lands and the background dissolve
-  // begins — used by the parent to start the hero/starfield reveal so it
-  // overlaps the dissolve instead of waiting for it to finish.
+  // Fires when the particle dissipate phase lands (also when the overlay
+  // cross-fade lands, since both run concurrently for the same duration).
+  // Used by parent to unlock scroll input + reveal the starfield.
   onDissolveStart?: () => void
 }
 
@@ -27,110 +26,74 @@ export default function LoravoIntro({
     return window.matchMedia('(prefers-reduced-motion: reduce)').matches
   })
 
-  const [phase, setPhase] = useState<'in' | 'leaving'>('in')
+  // Drives the overlay's opacity 1 → 0 cross-fade. Flipped at
+  // dissipate-start so it runs CONCURRENTLY with the particle dissipate
+  // and the hero reveal — they cross over for a continuous hand-off.
+  const [fadeOverlay, setFadeOverlay] = useState(false)
 
-  // Reduced-motion: brisk, single-shot timer — no chaining needed at 300ms.
-  // All signals fire together since RM skips the dissolve/overlap altogether.
   useEffect(() => {
-    if (!reducedMotion) return
-    const t = window.setTimeout(() => {
+    if (reducedMotion) {
+      // RM: hold static, then everything fires together and the overlay
+      // cross-fades on the standard fallback duration.
+      const t = window.setTimeout(() => {
+        onExitStart?.()
+        onDissolveStart?.()
+        setFadeOverlay(true)
+      }, INTRO_TIMELINE.RM_HOLD * 1000)
+      return () => window.clearTimeout(t)
+    }
+
+    // Cross-fade fires in the LAST HERO_OVERLAP_S of dissipate, not at
+    // dissipate-start — gives the full-screen warp clear runway to be
+    // seen before the hero takes over. Overlay fade duration matches that
+    // window so it lands on the same frame as dissipate-end.
+    const crossFadeStartMs =
+      (INTRO_TIMELINE.ASSEMBLE +
+        INTRO_TIMELINE.EXPAND +
+        INTRO_TIMELINE.DISSIPATE -
+        INTRO_TIMELINE.HERO_OVERLAP_S) *
+      1000
+    const dissipateEndMs = INTRO_TIMELINE.TOTAL * 1000
+
+    const t1 = window.setTimeout(() => {
       onExitStart?.()
+      setFadeOverlay(true)
+    }, crossFadeStartMs)
+
+    const t2 = window.setTimeout(() => {
       onDissolveStart?.()
-      onComplete()
-    }, RM_TOTAL_MS)
-    return () => window.clearTimeout(t)
-  }, [onComplete, onDissolveStart, onExitStart, reducedMotion])
+    }, dissipateEndMs)
 
-  // Non-RM: the ONLY timer is the hold -> leaving trigger. After that, both
-  // the wordmark exit and the background dissolve start together but with
-  // different built-in delays, so they overlap. Their onAnimationComplete
-  // handlers chain onDissolveStart (wordmark lands at t=3.8s) and onComplete
-  // (dissolve lands at t=4.4s) — no timer drift past the visible end.
-  useEffect(() => {
-    if (reducedMotion) return
-    const t = window.setTimeout(() => {
-      setPhase('leaving')
-      onExitStart?.()
-    }, HOLD_MS)
-    return () => window.clearTimeout(t)
-  }, [reducedMotion, onExitStart])
+    return () => {
+      window.clearTimeout(t1)
+      window.clearTimeout(t2)
+    }
+  }, [onExitStart, onDissolveStart, reducedMotion])
 
-  const dotDelay = reducedMotion ? 0 : 0.3
-  const dotFadeDur = reducedMotion ? 0.05 : 1.1
-  const dotBreathDur = reducedMotion ? 0 : 0.55
-  const wordDelay = reducedMotion ? 0.05 : 0.9
-  const wordDur = reducedMotion ? 0.05 : 1.2
-  const dissolveDur = reducedMotion ? 0.2 : 1.1
-  // 0.4s delay so the bg dissolve starts during the LORAVO fade's last 0.5s.
-  const dissolveDelay = reducedMotion ? 0 : 0.4
-  const fadeOutDur = reducedMotion ? 0.05 : 0.9
-
-  const isLeaving = phase === 'leaving'
-  const easeOut: [number, number, number, number] = [0.16, 1, 0.3, 1]
+  // Overlay fade duration: HERO_OVERLAP_S in normal motion (so it lands
+  // exactly on the dissipate-end frame); standard fallback under RM.
+  const overlayFadeS = reducedMotion
+    ? OVERLAY_FADE_S
+    : INTRO_TIMELINE.HERO_OVERLAP_S
 
   return (
     <motion.div
       className="loravo-intro"
       initial={{ opacity: 1 }}
-      animate={{ opacity: isLeaving ? 0 : 1 }}
+      animate={{ opacity: fadeOverlay ? 0 : 1 }}
       transition={
-        isLeaving
-          ? { duration: dissolveDur, delay: dissolveDelay, ease: easeOut }
+        fadeOverlay
+          ? { duration: overlayFadeS, ease: [0.16, 1, 0.3, 1] }
           : { duration: 0 }
       }
       onAnimationComplete={() => {
-        if (isLeaving) onComplete()
+        if (fadeOverlay) onComplete()
       }}
       aria-hidden="true"
     >
-      <motion.span
-        className="loravo-intro-dot"
-        initial={{ opacity: 0, scale: 1, y: 0, filter: 'blur(0px)' }}
-        animate={
-          !isLeaving
-            ? {
-                opacity: 1,
-                scale: reducedMotion ? 1 : [1, 1.08, 1],
-                y: 0,
-                filter: 'blur(0px)',
-              }
-            : { opacity: 0, scale: 1, y: -8, filter: 'blur(5px)' }
-        }
-        transition={
-          !isLeaving
-            ? {
-                opacity: { duration: dotFadeDur, delay: dotDelay, ease: 'easeOut' },
-                scale: { duration: dotBreathDur, delay: dotDelay + 0.55, ease: 'easeInOut' },
-              }
-            : { duration: fadeOutDur, delay: 0.1, ease: easeOut }
-        }
-      />
-      <motion.h1
-        className="wordmark"
-        initial={{
-          opacity: 0,
-          y: 12,
-          filter: reducedMotion ? 'blur(0px)' : 'blur(8px)',
-        }}
-        animate={
-          !isLeaving
-            ? { opacity: 1, y: 0, filter: 'blur(0px)' }
-            : { opacity: 0, y: -8, filter: 'blur(5px)' }
-        }
-        transition={
-          !isLeaving
-            ? { duration: wordDur, delay: wordDelay, ease: [0.22, 1, 0.36, 1] }
-            : { duration: fadeOutDur, ease: easeOut }
-        }
-        onAnimationComplete={() => {
-          // Wordmark exit just landed — kick off the parent's hero/starfield
-          // reveal. The bg dissolve has already been running for ~0.5s; the
-          // hero will overlap its remaining ~0.6s.
-          if (isLeaving) onDissolveStart?.()
-        }}
-      >
-        LORAVO
-      </motion.h1>
+      <div className="loravo-intro-canvas-wrap">
+        <ParticleWordmark />
+      </div>
     </motion.div>
   )
 }

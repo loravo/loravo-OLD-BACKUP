@@ -99,13 +99,42 @@ a {
   position: fixed;
   inset: 0;
   z-index: 100;
-  background: #000;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 28px;
+  background: #05060a;
   pointer-events: auto;
+}
+
+/* Faint warm-gold radial glow + subtle edge vignette layered BEHIND the
+   canvas. Both kept very low-opacity so the stage stays clean and the
+   particles read crisply on top. */
+.loravo-intro::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(
+      ellipse 55% 40% at 50% 50%,
+      rgba(195, 150, 70, 0.08) 0%,
+      transparent 65%
+    ),
+    radial-gradient(
+      ellipse 90% 90% at 50% 50%,
+      transparent 55%,
+      rgba(0, 0, 0, 0.35) 100%
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Full-viewport canvas wrap. No max-width, no aspect-ratio, no clipping.
+   The r3f Canvas inside fills width:100%/height:100% so particles can
+   render edge-to-edge across the whole screen. The wordmark itself is
+   centred and sized via a viewport-responsive group scale in the
+   IntroParticleField, not by constraining the canvas. */
+.loravo-intro-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
 }
 
 .loravo-intro-dot {
@@ -514,8 +543,26 @@ a {
   margin: 0;
 }
 
+/* Container for the r3f particle wordmark that replaces the static .wordmark
+   text. Sized to match the original wordmark's on-screen rectangle (same
+   width and height as clamp(2.2rem, 3.4vw, 3.4rem) text with 0.35em
+   tracking) so it sits in the same place under the eyebrow. Scatter
+   particles that fly past these bounds get clipped — a clean "warp out of
+   view" effect rather than bleeding into the eyebrow or tagline. */
+.wordmark-particles {
+  width: clamp(220px, 22vw, 300px);
+  height: clamp(44px, 4vw, 60px);
+  margin: 0;
+}
+
+@media (max-width: 1024px) {
+  .wordmark-particles {
+    width: clamp(220px, 50vw, 320px);
+  }
+}
+
 .tagline {
-  margin-top: 2rem;
+  margin-top: 14px;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;
@@ -525,6 +572,14 @@ a {
   font-size: clamp(1.05rem, 1.3vw, 1.35rem);
   line-height: 1.35;
   color: var(--ink-78);
+}
+
+/* Section I no longer has a wordmark between the eyebrow and the tagline,
+   so the global .section-label's 28px bottom margin (sized for a wordmark
+   sitting under it) leaves an obvious void. Scope this override to the
+   opening section only so other sections keep their original rhythm. */
+.opening .section-label {
+  margin-bottom: 14px;
 }
 
 .tagline p {
