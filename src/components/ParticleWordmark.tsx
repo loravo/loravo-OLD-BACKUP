@@ -2,18 +2,55 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 
+/* ============================================================
+   INTRO TIMING KNOBS — milliseconds. Tune these three values
+   to adjust the feel of the loading screen. Everything else in
+   the file derives from them.
+   ============================================================ */
+const ASSEMBLE_MS = 1500    // particles snap together (easeOutCubic)
+const HOLD_MS = 2400         // assembled wordmark holds + breathes
+const DISSIPATE_MS = 3000    // upward-and-outward dissipate
+/* ============================================================ */
+
 /* ------------------------------------------------------------------ *
- * One-shot intro particle splash.
- * Timeline (forward, non-looping):
- *   ASSEMBLE  1.6s — uProgress 0 → 1
- *   EXPAND    0.8s — uProgress = 1; group scale 1 → 1.05 (easeOutCubic)
- *   DISSIPATE 1.2s — uProgress 1 → 0; uFade 1 → 0
- * Total: 3.6s. After DISSIPATE, onSequenceComplete fires once.
+ * One-shot intro particle splash. Phase durations come from the three
+ * top-of-file MS knobs (ASSEMBLE_MS / HOLD_MS / DISSIPATE_MS).
+ * Timeline (forward, non-looping) with the current knob values:
+ *   ASSEMBLE  1.5s — uProgress 0 → 1 (easeOutCubic — quick gather with a
+ *                    soft tail). Small uniform per-particle stagger 0.15
+ *                    so letters coalesce together cleanly. Traveling
+ *                    opacity floor 0.35 keeps particles visible the whole
+ *                    drift inward.
+ *   EXPAND    2.4s — uProgress held at 1; group scale 1 → 1.06
+ *                    (easeOutCubic) and brightness 1 → 1.12 — the breath.
+ *                    Subtle ±0.03 world group drift + shader opacity
+ *                    shimmer give a quiet "living" quality.
+ *   DISSIPATE 3.0s — uProgress 1 → 0 (smoothstep ease-in-out — smooth
+ *                    gradual acceleration). Per-particle scatter
+ *                    direction is 60% straight up + 40% radial-out with
+ *                    ±63° variance — drifts upward-and-outward like
+ *                    dust. Linear uFade 1 → 0. Slow so the dispersal
+ *                    lingers.
+ * Total: 6.9s. LoravoIntro begins the hero cross-fade at TOTAL - 0.7s
+ * so the overlay fade and hero reveal overlap only the LAST 0.7s of
+ * the dissipate — no empty black moment.
+ * onSequenceComplete fires once at t = TOTAL.
+ *
+ * Sampling step 3 → ~30k wordmark particles. A separate AmbientMotes
+ * component renders ~120 sparse champagne motes drifting slowly behind
+ * the wordmark for restrained background richness.
+ *
+ * Fragment shader splits each dot into a tight bright core + wide soft
+ * bloom halo — the halo gives the gold its luminous radiance while the
+ * core stays bounded so dense overlap on letter strokes never clips to
+ * white. Cores remain champagne; halos blend gently into space.
  * ------------------------------------------------------------------ */
 
-const ASSEMBLE = 2.4
-const EXPAND = 1.3
-const DISSIPATE = 1.8
+/* Derived from the top-of-file MS knobs above. Do not edit these — they
+ * read from ASSEMBLE_MS / HOLD_MS / DISSIPATE_MS. */
+const ASSEMBLE = ASSEMBLE_MS / 1000
+const EXPAND = HOLD_MS / 1000
+const DISSIPATE = DISSIPATE_MS / 1000
 const TOTAL = ASSEMBLE + EXPAND + DISSIPATE
 const EXPAND_PEAK_SCALE = 1.06
 /* Brightness peak during EXPAND — multiplied into fragment colour for a
@@ -24,7 +61,9 @@ const EXPAND_PEAK_BRIGHTNESS = 1.12
  * briefly, then fire onSequenceComplete so the overlay can cross-fade. */
 const RM_HOLD = 0.6
 
-const SAMPLE_STEP = 4
+/* Lower sampling step → denser letterforms (~75% more particles than
+ * step=4). 30k-ish particles renders comfortably in modern WebGL. */
+const SAMPLE_STEP = 3
 /* Splash-sized particle: bigger than the hero version (was 25) so the
  * letterforms still read as filled gold at viewport-splash scale. */
 const PARTICLE_SIZE = 38
@@ -41,7 +80,9 @@ const TEX_H = 420
  * scaled in useFrame so the on-screen wordmark always spans
  * VIEWPORT_FILL_RATIO of viewport width regardless of aspect ratio. */
 const TARGET_WORLD_WIDTH = 8
-const VIEWPORT_FILL_RATIO = 0.65
+/* Wordmark spans ~57% of viewport width — ~12% smaller than the previous
+ * 0.65, slightly more contained while still hero-sized. */
+const VIEWPORT_FILL_RATIO = 0.572
 const TARGET_FILL_RATIO = 0.86
 
 const FONT_WEIGHT = 500
@@ -59,7 +100,10 @@ varying vec3 vCol;
 varying float vA;
 void main() {
   vCol = aColor;
-  float st = 0.30;
+  // Small uniform per-particle stagger so all letters gather together
+  // cleanly even at the much faster assemble pace — no stragglers, no
+  // chaotic pop, just a quick clean coalesce.
+  float st = 0.15;
   float p = clamp(uProgress * (1.0 + st) - aRand * st, 0.0, 1.0);
   p = p * p * (3.0 - 2.0 * p);
   vec3 pos = mix(aScatter, position, p);
@@ -72,7 +116,10 @@ void main() {
   // Per-particle opacity shimmer (±10%) during hold — a quiet "living"
   // quality that stays subtle enough not to disturb readability.
   float shimmer = 1.0 + hold * 0.10 * sin(uTime * 2.0 + aRand * 40.0);
-  vA = (0.2 + 0.8 * p) * shimmer;
+  // Higher traveling opacity floor (was 0.2) — particles stay clearly
+  // visible the whole time they drift inward, so the gather reads from
+  // the very first frame instead of just the final settle.
+  vA = (0.35 + 0.65 * p) * shimmer;
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   gl_PointSize = uSize * (0.55 + 0.6 * p) / -mv.z;
   gl_Position = projectionMatrix * mv;
@@ -88,11 +135,17 @@ void main() {
   vec2 uv = gl_PointCoord * 2.0 - 1.0;
   float d = dot(uv, uv);
   if (d > 1.0) discard;
-  float g = smoothstep(1.0, 0.0, d);
-  // 0.6 multiplier keeps additive blending from peaking at white on
-  // densely-stacked dots. uBrightness lifts during EXPAND for the
-  // "breath" beat. uFade drives the dissipate phase 1 → 0.
-  gl_FragColor = vec4(vCol * g * 0.6 * uBrightness, g * vA * uFade);
+  // Split into a tight bright core and a wider soft bloom halo. The
+  // halo is what gives the gold its luminous radiance; the core stays
+  // bounded so dense overlap on letter strokes doesn't clip to white.
+  float core = smoothstep(0.5, 0.0, d);  // tight inner dot
+  float halo = smoothstep(1.0, 0.0, d);  // wide soft glow
+  float colorMag = core * 0.30 + halo * 0.40;  // peak ~0.70 at centre (was 0.6)
+  // Alpha uses the wide halo so the bloom blends gently into space and
+  // the dots stay readable as dots with a glowing aura.
+  // uBrightness lifts during EXPAND for the "breath" beat. uFade drives
+  // the dissipate phase 1 → 0.
+  gl_FragColor = vec4(vCol * colorMag * uBrightness, halo * vA * uFade);
 }
 `
 
@@ -330,11 +383,12 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
     let driftY = 0
 
     if (t < ASSEMBLE) {
-      // Smoothstep ease-in-out on the progress driver — slow start, slow
-      // finish. Combined with the shader's per-particle stagger this
-      // produces a graceful flow rather than a snap.
+      // easeOutCubic on the assemble driver — quick start so particles
+      // snap together rapidly, soft tail so the final settle isn't
+      // jarring. Combined with the higher vA floor (0.35) the gather
+      // reads cleanly the whole time even at sub-second pace.
       const e = t / ASSEMBLE
-      progress = e * e * (3 - 2 * e)
+      progress = 1 - Math.pow(1 - e, 3)
     } else if (t < ASSEMBLE + EXPAND) {
       progress = 1
       const e = (t - ASSEMBLE) / EXPAND
@@ -395,6 +449,94 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
   )
 }
 
+/* ------------------------------------------------------------------ *
+ * Ambient gold motes — sparse field of faint particles drifting slowly
+ * behind the wordmark for visual richness. Low count, low opacity, slow
+ * drift — restrained, not obvious, never competes with the wordmark.
+ * ------------------------------------------------------------------ */
+
+const MOTE_COUNT = 120
+
+const MOTE_VERT = /* glsl */ `
+attribute float aRand;
+uniform float uTime;
+varying float vA;
+void main() {
+  vec3 pos = position;
+  // Slow per-particle drift — each mote follows its own gentle path.
+  pos.y += sin(uTime * 0.08 + aRand * 25.0) * 0.6;
+  pos.x += cos(uTime * 0.05 + aRand * 17.0) * 0.4;
+  // Subtle opacity shimmer so the field "breathes" gently.
+  vA = 0.12 + 0.08 * sin(uTime * 0.3 + aRand * 30.0);
+  vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+  gl_PointSize = 7.0 / -mv.z;
+  gl_Position = projectionMatrix * mv;
+}
+`
+
+const MOTE_FRAG = /* glsl */ `
+varying float vA;
+void main() {
+  vec2 uv = gl_PointCoord * 2.0 - 1.0;
+  float d = dot(uv, uv);
+  if (d > 1.0) discard;
+  float g = smoothstep(1.0, 0.0, d);
+  // Champagne gold matching the wordmark core, additively blended at low
+  // intensity so the motes register as faint glints, not bright sparks.
+  vec3 col = vec3(0.89, 0.81, 0.63);
+  gl_FragColor = vec4(col * g * 0.5, g * vA);
+}
+`
+
+function AmbientMotes() {
+  const matRef = useRef<THREE.ShaderMaterial>(null)
+
+  const geometry = useMemo(() => {
+    const positions = new Float32Array(MOTE_COUNT * 3)
+    const rands = new Float32Array(MOTE_COUNT)
+    for (let i = 0; i < MOTE_COUNT; i++) {
+      // Wide 3D spread — the motes can sit on either side of the
+      // wordmark and behind it; -mv.z scaling makes farther ones smaller.
+      positions[i * 3] = (Math.random() - 0.5) * 16
+      positions[i * 3 + 1] = (Math.random() - 0.5) * 10
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 6 - 2
+      rands[i] = Math.random()
+    }
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+    g.setAttribute('aRand', new THREE.BufferAttribute(rands, 1))
+    return g
+  }, [])
+
+  useEffect(() => {
+    return () => {
+      geometry.dispose()
+    }
+  }, [geometry])
+
+  const uniforms = useMemo(() => ({ uTime: { value: 0 } }), [])
+
+  useFrame((state) => {
+    if (matRef.current) {
+      matRef.current.uniforms.uTime.value = state.clock.elapsedTime
+    }
+  })
+
+  return (
+    <points geometry={geometry}>
+      <shaderMaterial
+        ref={matRef}
+        transparent
+        depthWrite={false}
+        blending={THREE.AdditiveBlending}
+        vertexShader={MOTE_VERT}
+        fragmentShader={MOTE_FRAG}
+        uniforms={uniforms}
+      />
+    </points>
+  )
+}
+
 type Props = {
   onSequenceComplete?: () => void
 }
@@ -412,6 +554,7 @@ export default function ParticleWordmark({ onSequenceComplete }: Props) {
         height: '100%',
       }}
     >
+      <AmbientMotes />
       <IntroParticleField onSequenceComplete={onSequenceComplete ?? (() => {})} />
     </Canvas>
   )
@@ -427,5 +570,5 @@ export const INTRO_TIMELINE = {
   RM_HOLD,
   /* The hero cross-fade overlaps only the LAST HERO_OVERLAP_S of the
    * dissipate — the gentle drift gets clear runway first. */
-  HERO_OVERLAP_S: 0.6,
+  HERO_OVERLAP_S: 0.7,
 } as const

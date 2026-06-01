@@ -1,8 +1,5 @@
-import { lazy, Suspense } from 'react'
 import { motion } from 'framer-motion'
 import SectionShell, { type SectionState } from './SectionShell'
-
-const WireframeGlobe = lazy(() => import('../WireframeGlobe'))
 
 const EASE_OUT_QUART: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -19,7 +16,6 @@ export default function Section1Opening({
   state,
   revealing,
   interactive,
-  heroAnimating,
   introDone,
   loaderExiting,
 }: Props) {
@@ -59,9 +55,7 @@ export default function Section1Opening({
           transition={{ duration: 1.4, delay: 0, ease: EASE_OUT_QUART }}
           style={{ width: '100%', height: '100%' }}
         >
-          <Suspense fallback={null}>
-            <WireframeGlobe animating={heroAnimating} />
-          </Suspense>
+          <video className="opening-right-video" src="/videos/earth-rotating.mp4" autoPlay muted loop playsInline />
         </motion.div>
       </div>
     </SectionShell>
