@@ -7,23 +7,17 @@ type Props = {
   state: SectionState
   revealing: boolean
   interactive: boolean
-  heroAnimating: boolean
-  introDone: boolean
-  loaderExiting: boolean
+  heroAnimating?: boolean
+  introDone?: boolean
+  loaderExiting?: boolean
 }
 
 export default function Section1Opening({
   state,
   revealing,
   interactive,
-  introDone,
-  loaderExiting,
 }: Props) {
-  // Reveal starts as soon as the loader BEGINS its exit (t=2.9s), not when
-  // the loader is fully gone — the hero's opacity ramps while the loader bg
-  // still covers it, so when the bg dissolves the hero emerges through the
-  // fade with no empty-black frame between them.
-  const shouldReveal = loaderExiting || introDone
+  const shouldReveal = revealing
 
   const reveal = (delay: number) => ({
     initial: { opacity: 0, y: 14 },
@@ -40,7 +34,7 @@ export default function Section1Opening({
     >
       <div className="opening-left">
         <motion.p className="section-label" {...reveal(0)}>
-          I &mdash; Opening
+          II &mdash; Opening
         </motion.p>
         <div className="tagline">
           <motion.p {...reveal(0.20)}>Global awareness.</motion.p>

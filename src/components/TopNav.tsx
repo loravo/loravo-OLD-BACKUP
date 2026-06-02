@@ -8,7 +8,7 @@ type Props = {
 }
 
 const NAV_ITEMS: { label: string; sectionIdx: number }[] = [
-  { label: 'Philosophy', sectionIdx: 1 },
+  { label: 'Philosophy', sectionIdx: 0 },
   { label: 'Product', sectionIdx: 2 },
   { label: 'Intelligence', sectionIdx: 3 },
   { label: 'Access', sectionIdx: 4 },

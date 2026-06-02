@@ -5,17 +5,24 @@ type Props = {
   state: SectionState
   revealing: boolean
   interactive: boolean
+  heroAnimating?: boolean
+  introDone?: boolean
+  loaderExiting?: boolean
 }
 
 export default function Section2Manifesto({
   state,
   revealing,
   interactive,
+  introDone,
+  loaderExiting,
 }: Props) {
+  const shouldReveal = revealing || !!loaderExiting || !!introDone
+
   return (
     <SectionShell
       state={state}
-      revealing={revealing}
+      revealing={shouldReveal}
       interactive={interactive}
       className="statement"
     >
@@ -48,7 +55,7 @@ export default function Section2Manifesto({
             className="section-label gold reveal"
             style={{ ['--reveal-delay' as string]: '0.65s' }}
           >
-            II &mdash; Manifesto
+            I &mdash; Manifesto
           </p>
           <div className="manifesto-cluster-row">
             <div className="manifesto-trio">

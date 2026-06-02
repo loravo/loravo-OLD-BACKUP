@@ -228,13 +228,13 @@ export default function App() {
         transitioning={phase === 'transitioning'}
         introDone={introDone}
       />
-      <Section1Opening
+      <Section2Manifesto
         {...sectionProps(0)}
         heroAnimating={heroAnimating}
         introDone={introDone}
         loaderExiting={loaderExiting}
       />
-      <Section2Manifesto {...sectionProps(1)} />
+      <Section1Opening {...sectionProps(1)} />
       <Section3Device {...sectionProps(2)} />
       <Section4Engine {...sectionProps(3)} />
       <Section5Access {...sectionProps(4)} />

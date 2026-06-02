@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { motion } from 'framer-motion'
 
 const ROMANS = ['I', 'II', 'III', 'IV', 'V'] as const
-const LABELS = ['OPENING', 'MANIFESTO', 'DEVICE', 'ENGINE', 'ACCESS'] as const
+const LABELS = ['MANIFESTO', 'OPENING', 'DEVICE', 'ENGINE', 'ACCESS'] as const
 
 type Props = {
   currentIdx: number
