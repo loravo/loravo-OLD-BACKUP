@@ -5,47 +5,56 @@ import * as THREE from 'three'
 /* ============================================================
    INTRO TIMING KNOBS — milliseconds. Tune these to adjust the
    feel of the loading screen. Everything else derives from them.
-   BLOOM_MS sits INSIDE HOLD_MS (HOLD_MS - BLOOM_MS is the breathing
-   alive tail before dissipate).
+   The group scale during INFLOW is LOCKED to particle arrival
+   progress (feed-up from FEED_START_SCALE to 1.0). During HOLD
+   the wordmark gently FLOATS — no scale animation, no bounce.
    ============================================================ */
-const INFLOW_MS = 1800         // particles swirl in via vortex paths (easeOutQuart)
-const SWIRL = 1.5              // swirl strength: 0 = straight, higher = more curve
-const BLOOM_MS = 800           // one-shot subtle "expand" bubble — 1 → BLOOM_SCALE → 1
-const BLOOM_SCALE = 1.06       // bubble peak scale (1.06 = +6%)
-const HOLD_MS = 2400           // total HOLD-phase duration (≥ BLOOM_MS)
-const DISSIPATE_MS = 3000      // upward-and-outward dissipate (unchanged)
+const INFLOW_MS = 1800           // particles swirl in (easeOutQuart) — scale feeds up in lockstep
+const SWIRL = 1.5                // swirl strength: 0 = straight, higher = more curve
+const FEED_START_SCALE = 0.82    // wordmark starts smaller, grows as particles feed in
+const HOLD_MS = 2000             // ambient FLOAT hold at max size — slow, beautiful beat
+const FLOAT_AMP = 0.04           // float amplitude in world units (Y bob; X sway = half)
+const FLOAT_SPEED = 1.3          // float angular speed; period ≈ 2π/FLOAT_SPEED ≈ 4.8s
+const DISSIPATE_MS = 3000        // upward-and-outward dissipate (slow, gradual)
 /* ============================================================ */
 
 /* ------------------------------------------------------------------ *
- * One-shot intro particle splash. Phase durations come from the four
- * top-of-file MS knobs (INFLOW_MS / BLOOM_MS / HOLD_MS / DISSIPATE_MS)
- * plus SWIRL and BLOOM_SCALE. ~46k particles total, sampled in two
- * passes for density — both waves swirl in together during INFLOW.
+ * One-shot intro particle splash. Phase durations come from the three
+ * top-of-file MS knobs (INFLOW_MS / HOLD_MS / DISSIPATE_MS) plus SWIRL,
+ * FEED_START_SCALE, FLOAT_AMP, FLOAT_SPEED. ~46k particles total,
+ * sampled in two passes for density.
  *
  * Timeline (forward, non-looping) with the current knob values:
  *   INFLOW    1.8s — uProgress 0→1 (easeOutQuart). Particles swirl in
  *                    via a vortex curve: each particle's offset-from-
  *                    target is rotated by an angle that peaks mid-flight
- *                    (sin(πp)) with per-particle sign and magnitude
- *                    (aRand-driven) so it reads as a gentle organic
- *                    vortex, not a uniform straight-line gather. Lands
- *                    cleanly at base-size LORAVO. SWIRL tunes the arc.
- *   HOLD (2.4s) = BLOOM (0.8s) + breathing alive (1.6s):
- *     • BLOOM 0.8s — one-shot subtle bubble: group scale 1 → BLOOM_SCALE
- *                    (1.06) → 1 via sin(πe), centred on wordmark origin
- *                    (no lurch), with a small +10% brightness lift at
- *                    peak. The only "expand" — small and graceful.
- *     • HOLD 1.6s  — wordmark stays at base size, alive: per-particle
- *                    sine drift (≤0.022 amplitude), per-particle opacity
- *                    shimmer (±10%), and very slow overall breathing
- *                    group scale (±1%, period ~7.85s). All subtle enough
- *                    that the word stays perfectly readable.
+ *                    (sin(πp)) with per-particle sign and magnitude.
+ *                    Lands cleanly at the (currently smaller) wordmark.
+ *                    FEEDING: the group scale is locked to uProgress —
+ *                    FEED_START_SCALE → 1.0 — so the wordmark visibly
+ *                    grows BECAUSE particles are arriving, not as a
+ *                    decoupled tween. Max scale (1.0) is reached the
+ *                    instant the last particles settle. No position
+ *                    float yet — the gather lands on a stationary point.
+ *   HOLD      2.0s — group scale held at 1.0. FLOAT: the whole group
+ *                    drifts on a slow sine — vertical bob ±FLOAT_AMP
+ *                    and horizontal sway ±FLOAT_AMP/2 at 65% of the
+ *                    base frequency, so it traces a lazy elongated
+ *                    Lissajous curve. Period ≈ 4.8s, so the HOLD shows
+ *                    about half a float cycle. Float ramps in over
+ *                    0.4s at the start of HOLD so it doesn't appear
+ *                    abruptly. Shader's per-particle drift (≤0.022) and
+ *                    opacity shimmer (±10%) continue underneath — the
+ *                    float is the macro motion, the shader is the micro.
  *   DISSIPATE 3.0s — uProgress 1→0 (smoothstep ease-in-out). Particles
- *                    drift upward-and-outward via aScatter (60% up + 40%
- *                    radial-out, ±63° variance). Linear uFade 1→0.
- * Total: 7.2s. LoravoIntro begins the hero cross-fade at TOTAL - 0.7s
- * so the overlay fade and hero reveal overlap only the LAST 0.7s of
- * the dissipate — no empty black moment.
+ *                    drift upward-and-outward via aScatter. Linear uFade.
+ *                    The float ramps out over the first ~1.0s of
+ *                    dissipate so the group is back at origin while the
+ *                    particles drift out — no lingering positional bias.
+ * Total: 6.8s. LoravoIntro begins the hero cross-fade at TOTAL - 1.4s
+ * so the overlay fade and hero reveal overlap the LAST 1.4s of the
+ * dissipate — matching the home section's blur+opacity in-transition
+ * duration so they land together. No empty black moment.
  *
  * Sampling: first pass at SAMPLE_STEP=3 (~30k particles), second pass at
  * SECOND_SAMPLE_STEP=4 with offset 2 (~16k particles → ~46k total). Both
@@ -61,8 +70,7 @@ const DISSIPATE_MS = 3000      // upward-and-outward dissipate (unchanged)
 
 /* Derived from the top-of-file MS knobs above. Do not edit these. */
 const INFLOW = INFLOW_MS / 1000
-const HOLD = HOLD_MS / 1000         // total hold-phase duration
-const BLOOM = BLOOM_MS / 1000       // bloom sub-phase at start of HOLD
+const HOLD = HOLD_MS / 1000
 const DISSIPATE = DISSIPATE_MS / 1000
 const TOTAL = INFLOW + HOLD + DISSIPATE
 
@@ -433,37 +441,37 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
 
     let progress: number
     let fade = 1
-    let brightness = 1
     let groupScale = 1
+    let floatAmount = 0 // 0 → 1 multiplier on the FLOAT amplitude
 
     if (t < INFLOW) {
-      // INFLOW — easeOutQuart: slower start, longer graceful settle.
-      // The shader applies the per-particle swirl rotation on top.
+      // INFLOW + FEEDING — uProgress eased via easeOutQuart and the
+      // group scale is locked to it: FEED_START_SCALE → 1.0. The
+      // wordmark visibly grows because particles are arriving, not as
+      // a decoupled tween. Max scale (1.0) lands the instant the last
+      // particles settle. No float yet — gather lands on a still point.
       const e = t / INFLOW
       progress = 1 - Math.pow(1 - e, 4)
+      groupScale = FEED_START_SCALE + (1 - FEED_START_SCALE) * progress
     } else if (t < INFLOW + HOLD) {
+      // HOLD — max size, no scale animation. The FLOAT ramps in over
+      // the first 0.4s of HOLD so it doesn't appear abruptly. Shader's
+      // per-particle drift + opacity shimmer continue underneath.
       progress = 1
+      groupScale = 1
       const phaseT = t - INFLOW
-      if (phaseT < BLOOM) {
-        // BLOOM — one-shot subtle bubble: 1 → BLOOM_SCALE → 1 over
-        // BLOOM_MS via sin(πe). Centred on group origin (= wordmark
-        // true centre), so it grows evenly outward without lurch.
-        const e = phaseT / BLOOM
-        const bell = Math.sin(e * Math.PI)
-        groupScale = 1 + (BLOOM_SCALE - 1) * bell
-        brightness = 1 + 0.10 * bell
-      } else {
-        // BREATHING ALIVE — very slow ±1% overall scale on a soft sine.
-        // Phase-aligned so it starts at exactly 1.0 (no jump on entry).
-        const breathT = phaseT - BLOOM
-        groupScale = 1 + 0.01 * Math.sin(breathT * 0.8)
-      }
+      const rampIn = Math.min(1, phaseT / 0.4)
+      floatAmount = rampIn * rampIn * (3 - 2 * rampIn) // smoothstep
     } else if (t < TOTAL) {
-      // DISSIPATE — unchanged smoothstep ease-in-out.
+      // DISSIPATE — unchanged smoothstep ease-in-out. Float ramps OUT
+      // over the first 1/3 of dissipate so the group is back at origin
+      // while particles drift outward — no lingering positional bias.
       const e = (t - INFLOW - HOLD) / DISSIPATE
       const easedE = e * e * (3 - 2 * e)
       progress = 1 - easedE
       fade = 1 - e
+      const rampOut = Math.max(0, 1 - e * 3)
+      floatAmount = rampOut * rampOut * (3 - 2 * rampOut)
     } else {
       progress = 0
       fade = 0
@@ -471,17 +479,29 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       onSequenceComplete()
     }
 
+    // Ambient float — slow sine drift on the whole group. Y is the
+    // vertical bob (full amplitude); X is the horizontal sway at half
+    // amplitude and 65% frequency for a lazy elongated curve. Driven by
+    // the global clock so it's continuous across phases — only the
+    // floatAmount multiplier gates when it's visible.
+    const clk = state.clock.elapsedTime
+    const floatY =
+      Math.sin(clk * FLOAT_SPEED) * FLOAT_AMP * floatAmount
+    const floatX =
+      Math.cos(clk * FLOAT_SPEED * 0.65) * FLOAT_AMP * 0.5 * floatAmount
+
     mat.uniforms.uProgress.value = Math.max(0, progress)
     mat.uniforms.uTime.value = state.clock.elapsedTime
     mat.uniforms.uFade.value = Math.max(0, fade)
-    mat.uniforms.uBrightness.value = brightness
+    mat.uniforms.uBrightness.value = 1
 
     if (groupRef.current) {
-      // Group scale combines responsive viewport scale with the BLOOM
-      // bubble and the slow HOLD breathing. Position locked at origin so
-      // every scale is centred exactly on the wordmark — no lurch.
+      // Group scale = viewport scale × feed-up. Position carries the
+      // float — applied in world space so the scale (which pivots on
+      // group origin in LOCAL space) is centred exactly on the wordmark
+      // regardless of the float offset. No lurch.
       groupRef.current.scale.setScalar(responsiveScale * groupScale)
-      groupRef.current.position.set(0, 0, 0)
+      groupRef.current.position.set(floatX, floatY, 0)
     }
   })
 
@@ -618,7 +638,9 @@ export default function ParticleWordmark({ onSequenceComplete }: Props) {
 /* Re-export the timeline constants so LoravoIntro can fire its callbacks
  * on the exact same clock the field uses. The ASSEMBLE / EXPAND names
  * are kept as semantic aliases for back-compat with LoravoIntro's
- * cross-fade math (ASSEMBLE + EXPAND + DISSIPATE − HERO_OVERLAP_S). */
+ * cross-fade math (ASSEMBLE + EXPAND + DISSIPATE − HERO_OVERLAP_S).
+ * With PULSE removed, EXPAND = HOLD so the cross-fade math still
+ * equals TOTAL. */
 export const INTRO_TIMELINE = {
   ASSEMBLE: INFLOW,
   EXPAND: HOLD,
@@ -627,5 +649,5 @@ export const INTRO_TIMELINE = {
   RM_HOLD,
   /* The hero cross-fade overlaps only the LAST HERO_OVERLAP_S of the
    * dissipate — the gentle drift gets clear runway first. */
-  HERO_OVERLAP_S: 0.7,
+  HERO_OVERLAP_S: 1.4,
 } as const

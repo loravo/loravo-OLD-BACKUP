@@ -186,7 +186,14 @@ export default function App() {
   }, [currentIdx, goTo])
 
   const stateFor = (idx: number): SectionState => {
-    if (phase === 'idle') return idx === currentIdx ? 'active' : 'inactive'
+    if (phase === 'idle') {
+      if (idx === currentIdx) {
+        if (idx === 0 && !loaderExiting) return 'inactive'
+        if (idx === 0 && loaderExiting && !introDone) return 'incoming'
+        return 'active'
+      }
+      return 'inactive'
+    }
     if (idx === currentIdx) return 'incoming'
     if (idx === prevIdx) return 'outgoing'
     return 'inactive'
