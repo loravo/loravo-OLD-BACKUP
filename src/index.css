@@ -30,7 +30,7 @@
   --dur-section-out: 1.4s;
   --dur-section-in: 1.4s;
   --dur-section-overlap: 0.4s; /* incoming begins this long after outgoing starts */
-  --section-blur-peak: 14px;
+  --section-blur-peak: 8px;
   --dur-line-reveal: 0.9s;
   --dur-marker: 1.4s;
   --dur-label-fade: 0.5s;
