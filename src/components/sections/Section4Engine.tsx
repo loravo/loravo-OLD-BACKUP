@@ -18,12 +18,6 @@ export default function Section4Engine({
       interactive={interactive}
       className="engine"
     >
-      <p
-        className="section-label gold engine-label reveal"
-        style={{ ['--reveal-delay' as string]: '0.6s' }}
-      >
-        IV &mdash; Engine
-      </p>
       <div className="engine-headline">
         <h2
           className="statement-line reveal"

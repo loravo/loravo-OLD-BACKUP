@@ -21,12 +21,6 @@ export default function Section5Access({
       interactive={interactive}
       className="access"
     >
-      <p
-        className="section-label gold reveal"
-        style={{ ['--reveal-delay' as string]: '0.6s' }}
-      >
-        V &mdash; Access
-      </p>
       <h2
         className="access-headline reveal"
         style={{ ['--reveal-delay' as string]: '0.7s' }}

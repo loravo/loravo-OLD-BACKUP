@@ -33,9 +33,6 @@ export default function Section1Opening({
       className="opening"
     >
       <div className="opening-left">
-        <motion.p className="section-label" {...reveal(0)}>
-          II &mdash; Opening
-        </motion.p>
         <div className="tagline">
           <motion.p {...reveal(0.20)}>Global awareness.</motion.p>
           <motion.p {...reveal(0.35)}>Real-time intelligence.</motion.p>

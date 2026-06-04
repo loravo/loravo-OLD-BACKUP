@@ -13,7 +13,22 @@
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&display=swap"
     />
   </head>
-  <body>
+  <body class="booting">
+    <!-- Boot cover: opaque from the very first browser paint, before React
+         mounts. The active section's CSS gives it opacity:1, so without this
+         the home page can flash visible in the gap between initial HTML paint
+         and React rendering the LoravoIntro overlay. main.tsx removes the
+         `booting` class after React's first paint. -->
+    <style>
+      body.booting::before {
+        content: '';
+        position: fixed;
+        inset: 0;
+        background: #05060a;
+        z-index: 200;
+        pointer-events: none;
+      }
+    </style>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

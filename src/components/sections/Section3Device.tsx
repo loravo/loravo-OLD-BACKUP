@@ -242,12 +242,6 @@ export default function Section3Device({
       className="device"
     >
       <div className="device-left">
-        <p
-          className="section-label gold reveal"
-          style={{ ['--reveal-delay' as string]: '0.6s' }}
-        >
-          III &mdash; Device
-        </p>
         <h2
           className="statement-line reveal"
           style={{ ['--reveal-delay' as string]: '0.7s' }}

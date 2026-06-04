@@ -54,12 +54,6 @@ export default function Section2Manifesto({
         </div>
 
         <div className="manifesto-zone manifesto-zone--lower-left">
-          <p
-            className="section-label gold reveal"
-            style={{ ['--reveal-delay' as string]: '0.65s' }}
-          >
-            I &mdash; Manifesto
-          </p>
           <div className="manifesto-cluster-row">
             <div className="manifesto-trio">
               <p
