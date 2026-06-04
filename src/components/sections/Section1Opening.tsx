@@ -32,6 +32,7 @@ export default function Section1Opening({
       interactive={interactive}
       className="opening"
     >
+      <div className="opening-mapbg" aria-hidden="true" />
       <div className="opening-left">
         <div className="tagline">
           <motion.p {...reveal(0.20)}>Global awareness.</motion.p>
