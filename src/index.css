@@ -103,9 +103,11 @@ a {
   pointer-events: auto;
 }
 
-/* Faint warm-gold radial glow + subtle edge vignette layered BEHIND the
-   canvas. Both kept very low-opacity so the stage stays clean and the
-   particles read crisply on top. */
+/* Faint warm-NEUTRAL radial glow + subtle edge vignette layered BEHIND the
+   canvas. Previous (195,150,70 @ .12) was H≈37° / S≈58% — genuinely orange
+   and was tinting the whole stage fiery before the particles even drew.
+   Pulled toward a desaturated aged-bronze and dimmed so it reads as ambient
+   warmth, not a hot ring. */
 .loravo-intro::before {
   content: '';
   position: absolute;
@@ -113,7 +115,7 @@ a {
   background:
     radial-gradient(
       ellipse 60% 45% at 50% 50%,
-      rgba(195, 150, 70, 0.12) 0%,
+      rgba(150, 130, 92, 0.07) 0%,
       transparent 65%
     ),
     radial-gradient(
@@ -782,6 +784,17 @@ a {
   border-bottom: 1px solid rgba(214, 198, 170, 0.1);
   text-shadow: 0 0 18px rgba(0, 0, 0, 0.7), 0 2px 6px rgba(0, 0, 0, 0.5);
   mix-blend-mode: soft-light;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  border-radius: 0;
+  width: 100%;
+  cursor: pointer;
+  text-align: left;
+  transition: color 0.45s var(--ease-section, ease);
 }
 
 .manifesto-feature-item:last-child {
@@ -792,6 +805,55 @@ a {
    baseline-top as "One intelligent layer." */
 .manifesto-feature-item:first-child {
   padding-top: 0;
+}
+
+.manifesto-feature-label { white-space: nowrap; position: relative; }
+.manifesto-feature-item:hover,
+.manifesto-feature-item:focus-visible { color: var(--gold); mix-blend-mode: normal; }
+.manifesto-feature-item:hover .manifesto-feature-plus,
+.manifesto-feature-item:focus-visible .manifesto-feature-plus { color: var(--gold); opacity: 1; }
+.manifesto-feature-item:focus { outline: none; }
+.manifesto-feature-item:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 4px; }
+
+/* ---- Sustained-hover gold shine on the Manifesto links ---- */
+.manifesto-feature-label::after {
+  content: attr(data-text);
+  position: absolute;
+  left: 0;
+  top: 0;
+  pointer-events: none;
+  background-image: linear-gradient(
+    100deg,
+    transparent 0%,
+    transparent 42%,
+    #f5e4ba 50%,
+    transparent 58%,
+    transparent 100%
+  );
+  background-size: 250% 100%;
+  background-position: 150% 0;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  opacity: 0;
+}
+.manifesto-feature-item:hover .manifesto-feature-label::after,
+.manifesto-feature-item:focus-visible .manifesto-feature-label::after {
+  opacity: 1;
+  animation: featureShine 3.6s linear 0.9s infinite;
+}
+@keyframes featureShine {
+  0%   { background-position: 150% 0; }
+  100% { background-position: -50% 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .manifesto-feature-item:hover .manifesto-feature-label::after,
+  .manifesto-feature-item:focus-visible .manifesto-feature-label::after {
+    animation: none;
+    opacity: 0;
+  }
 }
 
 .manifesto-feature-plus {
@@ -2921,4 +2983,105 @@ a {
   top: 0;
   left: 50%;
   transform-origin: top center;
+}
+
+/* ---- Legal overlay (full-page) ---- */
+.legal-overlay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background:
+    radial-gradient(120% 80% at 50% 0%, rgba(40, 30, 18, 0.35), transparent 60%),
+    #0a0807;
+  animation: legalPageFadeIn 0.45s var(--ease-in-section, ease) both;
+}
+.legal-overlay-backdrop.is-closing {
+  animation: legalPageFadeOut 0.4s ease both;
+}
+.legal-overlay-panel {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 14vh 24px 12vh;
+  outline: none;
+}
+.legal-overlay-inner {
+  max-width: 680px;
+  margin: 0 auto;
+  animation: legalPageRise 0.65s var(--ease-in-section, ease) both;
+}
+.legal-overlay-backdrop.is-closing .legal-overlay-inner {
+  animation: legalPageSink 0.4s ease both;
+}
+.legal-overlay-eyebrow {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  color: var(--gold-dim);
+  margin-bottom: 22px;
+}
+.legal-overlay-title {
+  font-family: var(--display);
+  font-weight: 500;
+  font-size: clamp(34px, 5vw, 52px);
+  letter-spacing: 0.04em;
+  line-height: 1.05;
+  color: var(--gold);
+  margin: 0;
+}
+.legal-overlay-rule {
+  width: 64px;
+  height: 1px;
+  background: var(--gold-dim);
+  margin: 28px 0 32px;
+}
+.legal-overlay-body {
+  font-family: var(--serif);
+  font-size: 17px;
+  line-height: 1.85;
+  color: rgba(214, 198, 170, 0.82);
+  max-width: 60ch;
+}
+.legal-overlay-body p { margin: 0 0 18px; }
+.legal-overlay-body p:last-child { margin-bottom: 0; }
+.legal-overlay-close {
+  position: fixed;
+  top: 28px;
+  right: 32px;
+  z-index: 1210;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  border-radius: 0;
+  font-family: var(--mono);
+  font-size: 24px;
+  line-height: 1;
+  color: rgba(214, 198, 170, 0.6);
+  cursor: pointer;
+  transition: color 0.3s ease;
+}
+.legal-overlay-close:hover,
+.legal-overlay-close:focus-visible { color: var(--gold); }
+.legal-overlay-close:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 4px; }
+@keyframes legalPageFadeIn { from { opacity: 0; } to { opacity: 1; } }
+@keyframes legalPageFadeOut { from { opacity: 1; } to { opacity: 0; } }
+@keyframes legalPageRise {
+  from { opacity: 0; transform: translateY(30px) scale(0.995); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes legalPageSink {
+  from { opacity: 1; transform: translateY(0); }
+  to   { opacity: 0; transform: translateY(12px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .legal-overlay-inner { animation: legalPageFadeIn 0.3s ease both; }
+  .legal-overlay-backdrop.is-closing .legal-overlay-inner { animation: legalPageFadeOut 0.3s ease both; }
 }
