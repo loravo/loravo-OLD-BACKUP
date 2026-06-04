@@ -40,16 +40,6 @@ export default function Section1Opening({
           <motion.p {...reveal(0.50)}>Only what matters.</motion.p>
         </div>
       </div>
-      <div className="opening-right" aria-hidden="true">
-        <motion.div
-          initial={{ opacity: 0, y: 18 }}
-          animate={shouldReveal ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
-          transition={{ duration: 1.4, delay: 0, ease: EASE_OUT_QUART }}
-          style={{ width: '100%', height: '100%' }}
-        >
-          <video className="opening-right-video" src="/videos/earth-rotating.mp4" autoPlay muted loop playsInline />
-        </motion.div>
-      </div>
     </SectionShell>
   )
 }
