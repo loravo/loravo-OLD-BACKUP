@@ -20,15 +20,13 @@ const SHINE_START_DELAY_MS = 600   // shine starts 0.6s into HOLD
 const DISSIPATE_MS = 3200          // particles drift up-and-out (solid is already gone)
 const BREATH_START_DELAY_MS = 500  // breathing begins this long AFTER solid is fully in
 /* ---- Motion ---------------------------------------------------------- */
-const SWIRL = 1.5                  // (unused — inflow no longer swirls; kept as a knob)
+const SWIRL = 1.5                  // vortex inflow swirl strength
 const INFLOW_STAGGER = 0.45        // ±45% per-particle arrival stagger across full INFLOW
 const TIGHTEN_FRACTION = 0.30      // last 30% of INFLOW = particles converge HARD onto exact letterforms
-const INFLOW_JITTER_RADIUS = 0.25  // world units — each particle starts within this radius of its OWN target
-                                   // (small enough to keep overall wordmark extent CONSTANT — no shrink-into-place)
-const FLOAT_AMP = 0.04             // positional float amplitude — primary "life" during HOLD (positional, never scale)
+const FLOAT_AMP = 0.04             // positional float amplitude — primary "life" during HOLD
 const FLOAT_SPEED = 1.3            // float angular speed; period ≈ 4.8s
-const BREATH_AMP = 0                // HOLD breathing scale DISABLED — was ±1.5%; produced the post-form width wobble
-const BREATH_SPEED = 0.9           // (unused while BREATH_AMP=0)
+const BREATH_AMP = 0.015           // HOLD breathing scale (±1.5%)
+const BREATH_SPEED = 0.9           // breathing angular speed; period ≈ 7s
 const SHIMMER_AMP = 0.015          // per-particle opacity twinkle (±1.5%) — calm, NOT glitchy
 /* ---- Colour (warm bright sparkly gold) — DO NOT TOUCH --------------- */
 const DUST_COLOR = '#7a4a0a'       // warm deep amber dust start
@@ -139,20 +137,19 @@ const LETTER_SPACING_EM = 0.35
 const FONT_LOAD_SPEC = `${FONT_WEIGHT} 220px "Cinzel"`
 
 const VERTEX_SHADER = /* glsl */ `
-attribute vec3 aInflowStart; // local-jitter start (close to target) — used during INFLOW
-attribute vec3 aScatter;     // far up-and-outward outflow target — used during DISSIPATE
+attribute vec3 aScatter;
 attribute vec3 aColor;
 attribute float aRand;
 attribute float aShineX;     // normalised horizontal position 0 (left) → 1 (right)
-uniform float uProgressIn;   // 0→1 during INFLOW; stays at 1 during HOLD and DISSIPATE
-uniform float uOutflow;      // 0 during INFLOW and HOLD; 0→1 during DISSIPATE
+uniform float uProgress;     // 0→1 inflow, 1 hold, 1→0 dissipate
 uniform float uTime;
 uniform float uSize;
-uniform float uShine;        // (declared for symmetry; particles no longer use it)
+uniform float uShine;        // declared for symmetry; particles don't use it after the shine move
 uniform float uSolidOpacity; // 0→1 as solid LORAVO fades in
 varying vec3 vCol;
 varying float vA;
 
+const float SWIRL = ${SWIRL.toFixed(3)};
 const float RESIDUAL_FRACTION = ${RESIDUAL_PARTICLE_FRACTION.toFixed(3)};
 const float INFLOW_STAGGER = ${INFLOW_STAGGER.toFixed(3)};
 const float HALO_OUTWARD_OFFSET = ${HALO_OUTWARD_OFFSET.toFixed(3)};
@@ -162,37 +159,39 @@ const float SHIMMER_AMP = ${SHIMMER_AMP.toFixed(3)};
 const vec3 DUST = ${hexToVec3(DUST_COLOR)};      // incoming dust start
 
 void main() {
+  // Per-particle arrival stagger spread across the FULL INFLOW so the cloud
+  // gathers continuously throughout rather than arriving in a rush.
   float st = INFLOW_STAGGER;
+  float p = clamp(uProgress * (1.0 + st) - aRand * st, 0.0, 1.0);
+  p = p * p * (3.0 - 2.0 * p);
 
-  // Inflow progress — per-particle, staggered, smoothstepped. Used for the
-  // local-jitter → target lerp AND for the dust → gold colour ramp.
-  float pIn = clamp(uProgressIn * (1.0 + st) - aRand * st, 0.0, 1.0);
-  pIn = pIn * pIn * (3.0 - 2.0 * pIn);
-
-  // Outflow progress — per-particle, staggered, smoothstepped. Zero during
-  // INFLOW and HOLD; ramps 0→1 during DISSIPATE.
-  float pOut = clamp(uOutflow * (1.0 + st) - aRand * st, 0.0, 1.0);
-  pOut = pOut * pOut * (3.0 - 2.0 * pOut);
-
-  // Colour: DUST → GOLD_BODY during INFLOW (driven by pIn). Holds at GOLD
-  // through HOLD and DISSIPATE — particles fade out as gold, not as dust.
-  // Shine lift is owned by the solid-plane fragment shader; particles never
-  // contribute to the band peak.
+  // DUST → GOLD_BODY only. Shine lift lives on the solid-plane fragment
+  // shader; particle additive contribution no longer pushes the band peak
+  // toward lemon.
   vec3 settledGold = aColor;
-  vec3 dustyGold = mix(DUST, settledGold, pIn);
+  vec3 dustyGold = mix(DUST, settledGold, p);
   vCol = dustyGold;
 
+  // Straight scatter→target path
   vec3 target = position;
-  // INFLOW path: each particle drifts from aInflowStart (target + tiny jitter)
-  // to target. Straight lerp — no swirl, no global scatter collapse — the
-  // cloud-extent matches the wordmark-extent throughout.
-  vec3 inflowPos = mix(aInflowStart, target, pIn);
-  // OUTFLOW path: target → aScatter (far up-and-outward). Straight lerp.
-  vec3 outflowPos = mix(target, aScatter, pOut);
-  // Blend by uOutflow. During INFLOW/HOLD: uOutflow=0 → pos=inflowPos. During
-  // DISSIPATE: pOut and uOutflow both rise from 0, pos transitions smoothly
-  // from target out to aScatter.
-  vec3 pos = mix(inflowPos, outflowPos, uOutflow);
+  vec3 straight = mix(aScatter, target, p);
+
+  // Vortex curve — rotate the offset-from-target by an angle that peaks
+  // mid-flight (sin(πp) bell). Per-particle sign and magnitude from
+  // aRand give each particle its own arc, organic not uniform.
+  // The rotation vanishes at p=0 and p=1, so particles still START at
+  // aScatter and END exactly at target.
+  vec3 offset = straight - target;
+  float arc = sin(p * 3.14159);                  // 0 → 1 → 0
+  float swirlSign = (aRand - 0.5) * 2.0;         // -1 → 1
+  float swirlAngle = SWIRL * swirlSign * arc * 0.6;
+  float c = cos(swirlAngle);
+  float s = sin(swirlAngle);
+  vec2 rotated = vec2(
+    c * offset.x - s * offset.y,
+    s * offset.x + c * offset.y
+  );
+  vec3 pos = vec3(target.xy + rotated, target.z + offset.z);
 
   // Halo selector — top RESIDUAL_FRACTION of particles (by aRand) don't fade
   // their alpha when the solid title appears (on-stroke sparkle during HOLD).
@@ -222,11 +221,11 @@ void main() {
   float brightnessFactor = mix(inLetterBright, 1.0, isHalo);
   vCol *= brightnessFactor;
 
-  // Always-on calm shimmer (±SHIMMER_AMP). Base alpha (0.35 + 0.65*pIn)
+  // Always-on calm shimmer (±SHIMMER_AMP). Base alpha (0.35 + 0.65*p)
   // ramps in during INFLOW so the shimmer is lost in the ramp; during HOLD
   // it's the only per-particle alpha variation.
   float shimmer = 1.0 + SHIMMER_AMP * sin(uTime * 0.8 + aRand * 30.0);
-  vA = (0.35 + 0.65 * pIn) * shimmer * depositFade;
+  vA = (0.35 + 0.65 * p) * shimmer * depositFade;
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
   // CONSTANT apparent size from first frame to settled — no swelling as
@@ -323,13 +322,6 @@ void main() {
 
 type Attrs = {
   positions: Float32Array
-  // inflowStarts: each particle's INFLOW start position = its own target +
-  // a small radial jitter (≤ INFLOW_JITTER_RADIUS). Used for the gather
-  // phase. The cloud's extent ≈ wordmark extent throughout — no global
-  // collapse-from-outside-the-wordmark.
-  inflowStarts: Float32Array
-  // scatters: each particle's DISSIPATE outflow target — far up-and-outward,
-  // off-screen by end of dissipate. Only used while uOutflow > 0.
   scatters: Float32Array
   colors: Float32Array
   rands: Float32Array
@@ -484,7 +476,6 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       const scale = TARGET_WORLD_WIDTH / Math.max(1, maxX - minX)
 
       const positions = new Float32Array(N * 3)
-      const inflowStarts = new Float32Array(N * 3)
       const scatters = new Float32Array(N * 3)
       const colors = new Float32Array(N * 3)
       const rands = new Float32Array(N)
@@ -504,24 +495,23 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
         positions[i * 3 + 1] = wy
         positions[i * 3 + 2] = wz
 
-        // INFLOW start = target + small radial jitter. Each particle starts
-        // a fraction-of-a-letter-height from its OWN target and drifts to it.
-        // Cloud-extent ≈ wordmark-extent throughout — the wordmark width
-        // measures CONSTANT from first dust to settled, no collapse-inward.
-        // sqrt(random) gives uniform area density inside the jitter disk.
-        const jitterTheta = Math.random() * Math.PI * 2
-        const jitterR = INFLOW_JITTER_RADIUS * Math.sqrt(Math.random())
-        inflowStarts[i * 3] = wx + Math.cos(jitterTheta) * jitterR
-        inflowStarts[i * 3 + 1] = wy + Math.sin(jitterTheta) * jitterR
-        // Same Z as target — no perspective shift during gather.
-        inflowStarts[i * 3 + 2] = wz
-
-        // OUTFLOW (dissipate) target — absolute position in world coords.
-        // Direction is biased gently upward-and-outward (60% up + 40%
-        // radial-out from the particle's target, ±63° variance). Used only
-        // during DISSIPATE. Same Z as target so particles never change size.
-        const radialAngle = Math.atan2(wy, wx)
-        const baseAngle = (Math.PI / 2) * 0.6 + radialAngle * 0.4
+        // Per-particle scatter direction — 60% up + 40% radial-out from the
+        // wordmark centre, combined as VECTORS (not by averaging angles).
+        // The previous version averaged angles via atan2, which broke at the
+        // ±π wrap: lower-half particles got pushed toward the right because
+        // atan2(wy<0, wx<0) returns negative angles, dragging the weighted
+        // average toward 0° (rightward). That caused the whole cloud's
+        // centroid to start right-of-centre (~+9 world units) and slide
+        // LEFT during inflow as particles settled to the centred wordmark
+        // — a measured ~50px leftward drift of LORAVO. Vector composition
+        // is symmetric across X by construction, so cloud-centroid-X = 0
+        // from the very first frame.
+        const radialLen = Math.sqrt(wx * wx + wy * wy)
+        const radialX = radialLen > 0.001 ? wx / radialLen : 0
+        const radialY = radialLen > 0.001 ? wy / radialLen : 0
+        const dirX = radialX * 0.4
+        const dirY = 0.6 + radialY * 0.4   // up-vector (0,1) × 0.6 + radial × 0.4
+        const baseAngle = Math.atan2(dirY, dirX)
         const angle =
           baseAngle + (Math.random() - 0.5) * Math.PI * 0.7
         const r = SCATTER_DIST * (0.5 + Math.random())
@@ -529,6 +519,8 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
           Math.cos(angle) * r + (Math.random() - 0.5) * SPREAD
         scatters[i * 3 + 1] =
           Math.sin(angle) * r + (Math.random() - 0.5) * SPREAD
+        // Same Z as target — particles translate in X/Y only; no perspective
+        // size change during convergence or dissipate.
         scatters[i * 3 + 2] = wz
 
         // Settled color = GOLD_BODY exactly. The shine band lifts band-centre
@@ -571,7 +563,6 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       if (!cancelled) {
         setAttrs({
           positions,
-          inflowStarts,
           scatters,
           colors,
           rands,
@@ -593,7 +584,6 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
     if (!attrs) return null
     const g = new THREE.BufferGeometry()
     g.setAttribute('position', new THREE.BufferAttribute(attrs.positions, 3))
-    g.setAttribute('aInflowStart', new THREE.BufferAttribute(attrs.inflowStarts, 3))
     g.setAttribute('aScatter', new THREE.BufferAttribute(attrs.scatters, 3))
     g.setAttribute('aColor', new THREE.BufferAttribute(attrs.colors, 3))
     g.setAttribute('aRand', new THREE.BufferAttribute(attrs.rands, 1))
@@ -609,12 +599,12 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
 
   const uniforms = useMemo(
     () => ({
-      uProgress: { value: 0 },
+      uProgress: { value: 0 },        // 0→1 inflow, 1 hold, 1→0 dissipate
       uTime: { value: 0 },
       uSize: { value: PARTICLE_SIZE },
       uFade: { value: 1 },
       uBrightness: { value: PARTICLE_BRIGHTNESS },
-      uShine: { value: -SHINE_BAND }, // band initially fully off-screen left
+      uShine: { value: -SHINE_BAND }, // declared for symmetry; particle shader doesn't use it
       uSolidOpacity: { value: 0 },    // tracks solid envelope; drives in-letter alpha fade
     }),
     [],
@@ -688,8 +678,7 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
     } else if (t < INFLOW + HOLD) {
       // HOLD — primary "life" is positional float (ramps in over the first
       // 0.4s). Breathing scale (±BREATH_AMP) only begins AFTER the title is
-      // fully formed + BREATH_START_DELAY_MS, so the formation has zero
-      // scale motion and the breath is the lone tasteful pulse.
+      // fully formed + BREATH_START_DELAY_MS.
       progress = 1
       const phaseT = t - INFLOW
       const rampIn = Math.min(1, phaseT / 0.4)
@@ -703,9 +692,8 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       }
     } else if (t < TOTAL) {
       // DISSIPATE — smoothstep ease-in-out, the full 3.2s. Particles
-      // drift outward and the alpha fades — uses the WHOLE duration
-      // (no compression). Float ramps OUT over the first 1/3 of
-      // dissipate so the group sits at origin while dust drifts.
+      // drift outward (target → aScatter) and the alpha fades. Float
+      // ramps OUT over the first 1/3 of dissipate.
       const e = (t - INFLOW - HOLD) / DISSIPATE
       const easedE = e * e * (3 - 2 * e)
       progress = 1 - easedE

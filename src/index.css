@@ -1178,7 +1178,7 @@ a {
 }
 
 .phone-container {
-  width: clamp(215px, 16.5vw, 280px);
+  width: clamp(235px, 18vw, 305px);
   aspect-ratio: 9 / 19.5;
   position: relative;
   margin: 0 auto;
@@ -1251,30 +1251,30 @@ a {
 
 .phone-btn-mute {
   left: -2px;
-  top: 68px;
+  top: 74px;
   width: 3px;
-  height: 12px;
+  height: 13px;
 }
 
 .phone-btn-vol-up {
   left: -2px;
-  top: 94px;
+  top: 102px;
   width: 3px;
-  height: 26px;
+  height: 28px;
 }
 
 .phone-btn-vol-down {
   left: -2px;
-  top: 129px;
+  top: 141px;
   width: 3px;
-  height: 26px;
+  height: 28px;
 }
 
 .phone-btn-power {
   right: -2px;
-  top: 113px;
+  top: 123px;
   width: 3px;
-  height: 44px;
+  height: 48px;
 }
 
 /* Pure-black glass screen — inner top shadow suggests bezel casting onto edge */
@@ -1316,15 +1316,15 @@ a {
 .ios-screen-viewport > .dynamic-island,
 .dynamic-island {
   position: absolute !important;
-  top: 10px !important;
+  top: 11px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 62px !important;
-  height: 19px !important;
+  width: 68px !important;
+  height: 21px !important;
   aspect-ratio: auto !important;
   background: #000 !important;
   border: none !important;
-  border-radius: 10px !important;
+  border-radius: 11px !important;
   z-index: 120 !important;
   /* 15% white inset edge — visible against both the splash's near-black bg
      and the Loravo app's pure-black bg. Without this the pill blends in
@@ -1336,10 +1336,10 @@ a {
 .phone-screen .home-indicator,
 .home-indicator {
   position: absolute !important;
-  bottom: 7px !important;
+  bottom: 8px !important;
   left: 50% !important;
   /* horizontal centering applied via framer-motion x: '-50%' so scaleY composes */
-  width: 96px !important;
+  width: 105px !important;
   height: 4px !important;
   background: rgba(255, 255, 255, 0.55) !important;
   border: none !important;
@@ -1561,7 +1561,7 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 10px 0 20px !important;
+  padding: 0 16px 0 20px !important;
   pointer-events: none;
 }
 
