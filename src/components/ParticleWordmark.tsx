@@ -4,43 +4,51 @@ import * as THREE from 'three'
 
 /* ============================================================
    INTRO TIMING + LOOK KNOBS — cinematic film-title pacing.
-   Total ≈ 9.0s. Every transition slow and smooth, never hurried.
-   Wordmark stays FINAL SIZE the whole time — no accretion/feed scaling.
+   Total ≈ 8.8s. Sequence:
+     1) INFLOW (last TIGHTEN_FRACTION of which is the convergence-onto-strokes)
+     2) SOLID IN   — solid LORAVO fades up
+     3) SOLID HOLD — solid sits at full
+     4) SOLID OUT  — solid fades away; particles remain
+     5) DISSIPATE  — particle LORAVO drifts up-and-out and fades
+   Wordmark stays FINAL SIZE throughout. Solid is TRANSIENT — gone before dissipate.
    ============================================================ */
 /* ---- Phase durations (ms) ------------------------------------------ */
 const INFLOW_MS = 3400             // slow dust gather + positional convergence
-const HOLD_MS = 2400               // alive hold — float + breathing (breathing starts later)
-const SHINE_MS = 2000              // L→R shine sweep within HOLD; peak = GOLD_PEAK, never white
+const HOLD_MS = 2200               // SOLID_IN + SOLID_HOLD + SOLID_OUT + ~300ms particle-only
+const SHINE_MS = 2000              // L→R shine sweep within HOLD
 const SHINE_START_DELAY_MS = 600   // shine starts 0.6s into HOLD
-const DISSIPATE_MS = 3200          // title dissolves back into particles + drift up-and-out
-const BREATH_START_DELAY_MS = 500  // breathing begins 500ms AFTER title fully formed
+const DISSIPATE_MS = 3200          // particles drift up-and-out (solid is already gone)
+const BREATH_START_DELAY_MS = 500  // breathing begins this long AFTER solid is fully in
 /* ---- Motion ---------------------------------------------------------- */
 const SWIRL = 1.5                  // vortex inflow swirl strength
 const INFLOW_STAGGER = 0.45        // ±45% per-particle arrival stagger across full INFLOW
-const FLOAT_AMP = 0.04             // positional float amplitude (Y bob; X sway = half) — primary "life"
+const TIGHTEN_FRACTION = 0.30      // last 30% of INFLOW = particles converge HARD onto exact letterforms
+const FLOAT_AMP = 0.04             // positional float amplitude — primary "life" during HOLD
 const FLOAT_SPEED = 1.3            // float angular speed; period ≈ 4.8s
-const BREATH_AMP = 0.015           // HOLD breathing scale (±1.5%) — ONLY scale motion allowed
+const BREATH_AMP = 0.015           // HOLD breathing scale (±1.5%) — the only scale motion
 const BREATH_SPEED = 0.9           // breathing angular speed; period ≈ 7s
-/* ---- Colour (locked spec) ------------------------------------------- */
-const DUST_COLOR = '#6e5a3a'       // incoming dust start
-const GOLD_BODY = '#9a7a36'        // dominant letter + settled particle color ("dark gold", L≈41%, S≈48%)
-const GOLD_PEAK = '#c9a25f'        // brightest point anything ever reaches; shine ceiling (L≈58%)
+const SHIMMER_AMP = 0.015          // per-particle opacity twinkle (±1.5%) — calm, NOT glitchy
+/* ---- Colour (warm bright sparkly gold) — DO NOT TOUCH --------------- */
+const DUST_COLOR = '#7a4a0a'       // warm deep amber dust start
+const GOLD_BODY = '#eaa83c'        // bright warm gold — dominant letter + settled particle
+const GOLD_BODY_EDGE = '#985b08'   // darker warm amber — edges of the solid letter gradient
+const GOLD_PEAK = '#ffd84d'        // sparkle highlight — dense additive overlaps may glint to lemon (wanted)
 const SHINE_BAND = 0.25            // half-width of the shine band (normalised 0–1 across wordmark)
-const SHINE_INTENSITY = 0.55       // particles lift this much toward GOLD_PEAK at band centre
-const DESATURATE_AMOUNT = 0.05     // gentle pull toward grey — target saturation ~50%
-/* ---- Additive-blend taming ------------------------------------------ */
-const PARTICLE_BRIGHTNESS = 1.55   // emissive multiplier during INFLOW (full visible cloud)
-const IN_LETTER_FADE = 0.35        // in-letter particle alpha when solid title is fully formed
-const IN_LETTER_BRIGHTNESS_HOLD = 0.10 // additional rgb dim for in-letter particles during HOLD
-                                       // (math: without this, even 0.35 alpha × additive overlap on
-                                       // letter cores sums past GOLD_PEAK and lemon-yellows the title)
-/* ---- Solid title plane ----------------------------------------------- */
-const SOLID_FADE_START = 0.80      // fraction of INFLOW where solid LORAVO begins fading in
-const SOLID_FADE_MS = 1100         // crossfade duration: solid up, in-letter particles down
-const SOLID_OPACITY = 1.0          // final opacity of the solid LORAVO during HOLD
-const RESIDUAL_PARTICLE_FRACTION = 0.25 // fraction of particles reserved as halo OUTSIDE strokes
-const HALO_OUTWARD_OFFSET = 0.25   // world-units the halo drifts radially outward during HOLD
-const SOLID_DISSOLVE_FRACTION = 0.45 // fraction of DISSIPATE over which solid dissolves back into particles
+const SHINE_INTENSITY = 0.55       // band lift toward GOLD_PEAK on the solid plane
+const DESATURATE_AMOUNT = 0.05     // very gentle desat — keeps saturation in the ~80-90% range
+/* ---- Additive-blend "sparkle" ---------------------------------------- */
+const PARTICLE_BRIGHTNESS = 1.45   // emissive multiplier — bright sparkly particles
+const IN_LETTER_FADE = 0.45        // in-letter particle alpha while solid is visible (sparkle, not faint)
+const IN_LETTER_BRIGHTNESS_HOLD = 1.0  // no rgb dim — full sparkle on top of the solid plane
+/* ---- Particle sampling (realism) ------------------------------------- */
+const SAMPLE_ALPHA_THRESHOLD = 200 // tighter — only deep stroke pixels qualify (was 128 = soft edges)
+/* ---- Solid title envelope (appear → hold → disappear, inside HOLD) -- */
+const SOLID_IN_MS = 700            // 0 → 1 fade-in over this duration
+const SOLID_HOLD_MS = 500          // solid sits at full
+const SOLID_OUT_MS = 700           // 1 → 0 fade-out (fully gone before dissipate)
+const SOLID_OPACITY = 1.0          // peak opacity of the solid LORAVO
+const RESIDUAL_PARTICLE_FRACTION = 0.10 // fraction of particles that don't fade with the solid (subtle on-stroke sparkle)
+const HALO_OUTWARD_OFFSET = 0      // halo no longer drifts outside the strokes (was 0.25 — caused the "loose halo")
 /* ============================================================ */
 
 /* Convert '#rrggbb' to a GLSL vec3(...) literal for shader template
@@ -55,47 +63,35 @@ function hexToVec3(hex: string): string {
 
 /* ------------------------------------------------------------------ *
  * One-shot intro particle splash. Phase durations come from the top-of-
- * file MS knobs. ~46k particles total, sampled in two passes for density.
+ * file MS knobs. Sampled at SAMPLE_ALPHA_THRESHOLD into two passes so the
+ * dots sit deep inside the letter strokes — no edge antialias halo.
  *
- * Timeline (forward, non-looping) with the locked spec values:
- *   INFLOW    3.4s — uProgress 0→1. Particles travel from aScatter to
- *                    fixed letter positions (position-only convergence;
- *                    NO scale tween). They ramp from DUST_COLOR to
- *                    GOLD_BODY based on their own arrival p. Group
- *                    stays at FINAL SIZE the whole time. Solid title
- *                    plane begins fading in at SOLID_FADE_START × INFLOW
- *                    and reaches full opacity SOLID_FADE_MS later.
- *                    As it rises, in-letter particles ease alpha 1.0→
- *                    IN_LETTER_FADE and dim brightness to
- *                    IN_LETTER_BRIGHTNESS_HOLD, so the solid emerges
- *                    THROUGH them with no visible swap.
- *   HOLD      2.4s — primary "life" is positional float (Y bob ±FLOAT_AMP,
- *                    X sway half), ramped in over the first 0.4s.
- *                    Breathing scale (±BREATH_AMP=1.5%) is the ONLY scale
- *                    motion, and it only begins BREATH_START_DELAY_MS
- *                    after the title is fully formed. Halo particles
- *                    (top RESIDUAL_PARTICLE_FRACTION by aRand) drift
- *                    radially OUTSIDE the strokes by HALO_OUTWARD_OFFSET.
- *                    SHINE starts at INFLOW + SHINE_START_DELAY, sweeps
- *                    L→R over SHINE_MS, lifts the band centre toward
- *                    GOLD_PEAK on both layers — never beyond.
- *   DISSIPATE 3.2s — uProgress 1→0. Solid plane dissolves back into
- *                    particles over the first SOLID_DISSOLVE_FRACTION of
- *                    DISSIPATE (uSolidOpacity drops, so in-letter
- *                    particles re-emerge), then ALL particles drift
- *                    along aScatter through the rest. Linear uFade.
- * Total: 9.0s. LoravoIntro begins the hero cross-fade at TOTAL − 0.6s
- * so the overlay fade and hero reveal overlap ONLY the LAST 0.6s of
- * dissipate.
+ * Sequence (warm bright sparkly gold, locked):
+ *   1. INFLOW    3.4s — particles travel from aScatter to their exact letter
+ *                       positions. NO scale tween. The last TIGHTEN_FRACTION
+ *                       (30%) of INFLOW is the convergence-onto-strokes:
+ *                       no jitter, no halo outward drift, particles read
+ *                       crisp as letterforms.
+ *   2. SOLID IN  0.7s — solid LORAVO plane fades 0→1. In-letter particles
+ *                       ease alpha 1.0 → IN_LETTER_FADE so the solid emerges
+ *                       THROUGH them; halo particles (RESIDUAL_PARTICLE_
+ *                       FRACTION) stay at full alpha as on-stroke sparkle.
+ *   3. SOLID HOLD 0.5s — solid at full opacity; sweeps L→R shine starts
+ *                        SHINE_START_DELAY into HOLD, runs SHINE_MS.
+ *   4. SOLID OUT 0.7s — solid fades 1→0. uSolidOpacity returns to 0 so
+ *                       in-letter particles' alpha returns to 1.0.
+ *   ~ ~300ms particle-only hold ~
+ *   5. DISSIPATE 3.2s — particles drift along aScatter (up-and-outward),
+ *                       linear uFade. Solid is already gone before this.
+ * Total: 8.8s. LoravoIntro begins the hero cross-fade at TOTAL − 0.6s.
  *
- * Sampling: first pass at SAMPLE_STEP=3 (~30k particles), second pass at
- * SECOND_SAMPLE_STEP=4 with offset 2 (~16k particles → ~46k total).
+ * Sampling: SAMPLE_STEP=3 primary, SECOND_SAMPLE_STEP=4 offset secondary.
+ * Both gated by SAMPLE_ALPHA_THRESHOLD=200 — only deep stroke pixels.
  *
- * Colour spec: DUST_COLOR (#6e5a3a) start → GOLD_BODY (#9a7a36) settled
- * → GOLD_PEAK (#c9a25f) hard ceiling reached only at the shine band peak.
- * Particle fragment clamps to GOLD_PEAK per channel; solid plane is
- * NORMAL-blended at GOLD_BODY with shine ramp toward GOLD_PEAK. Particles
- * and title must be the same colour at all times.
+ * Colour spec: DUST_COLOR (#7a4a0a) start → GOLD_BODY (#eaa83c) settled,
+ * with GOLD_PEAK (#ffd84d) reached at the shine band centre on the solid
+ * plane. Particles use additive blending; dense overlaps may glint toward
+ * lemon, which is the intended "sparkle" character.
  * ------------------------------------------------------------------ */
 
 /* Derived from the top-of-file MS knobs above. Do not edit these. */
@@ -154,15 +150,13 @@ varying vec3 vCol;
 varying float vA;
 
 const float SWIRL = ${SWIRL.toFixed(3)};
-const float SHINE_BAND = ${SHINE_BAND.toFixed(3)};
-const float SHINE_INTENSITY = ${SHINE_INTENSITY.toFixed(3)};
 const float RESIDUAL_FRACTION = ${RESIDUAL_PARTICLE_FRACTION.toFixed(3)};
 const float INFLOW_STAGGER = ${INFLOW_STAGGER.toFixed(3)};
 const float HALO_OUTWARD_OFFSET = ${HALO_OUTWARD_OFFSET.toFixed(3)};
 const float IN_LETTER_FADE = ${IN_LETTER_FADE.toFixed(3)};
 const float IN_LETTER_BRIGHTNESS_HOLD = ${IN_LETTER_BRIGHTNESS_HOLD.toFixed(3)};
+const float SHIMMER_AMP = ${SHIMMER_AMP.toFixed(3)};
 const vec3 DUST = ${hexToVec3(DUST_COLOR)};      // incoming dust start
-const vec3 PEAK = ${hexToVec3(GOLD_PEAK)};       // shine peak ceiling — never exceeded
 
 void main() {
   // Per-particle arrival stagger spread across the FULL INFLOW so the cloud
@@ -171,15 +165,15 @@ void main() {
   float p = clamp(uProgress * (1.0 + st) - aRand * st, 0.0, 1.0);
   p = p * p * (3.0 - 2.0 * p);
 
-  // DUST → GOLD_BODY: each particle ramps from DUST to its settled GOLD_BODY
-  // (aColor — all particles share this, so dust-endpoint = solid-title color
-  // with no handoff seam). Shine band then lifts band-centre particles
-  // toward GOLD_PEAK — capped there, never beyond.
+  // DUST → GOLD_BODY only. The shine lift NO LONGER lives here — it was
+  // being summed by AdditiveBlending on top of the NormalBlending solid plane
+  // during the sweep, blowing the title past GOLD_PEAK into lemon-yellow.
+  // Shine is now applied in the solid-plane fragment shader, where NORMAL
+  // blending + per-fragment PEAK clamp makes it physically impossible to
+  // exceed GOLD_PEAK.
   vec3 settledGold = aColor;
   vec3 dustyGold = mix(DUST, settledGold, p);
-  float shineDist = abs(aShineX - uShine);
-  float shineBoost = smoothstep(SHINE_BAND, 0.0, shineDist);
-  vCol = mix(dustyGold, PEAK, shineBoost * SHINE_INTENSITY);
+  vCol = dustyGold;
 
   // Straight scatter→target path
   vec3 target = position;
@@ -208,48 +202,46 @@ void main() {
   // solid title emerges through them.
   float isHalo = step(1.0 - RESIDUAL_FRACTION, aRand);
 
-  // Halo radial outward drift as the solid title rises: halo particles slide
-  // away from the strokes (along their dissipate-scatter direction) by up to
-  // HALO_OUTWARD_OFFSET world units. This keeps the halo OUTSIDE the letter
-  // pixels — its additive contribution then falls on the dark BG rather than
-  // brightening the solid plane past the gold ceiling.
+  // Halo radial outward drift — knob preserved (HALO_OUTWARD_OFFSET=0 by spec,
+  // so this is effectively a no-op). Was 0.25 in the previous build, pushing
+  // halo particles outside the strokes — caused the "loose halo of dots".
   vec2 scatterDir = length(aScatter.xy) > 0.001
     ? normalize(aScatter.xy)
     : vec2(0.0, 1.0);
   pos.xy += scatterDir * isHalo * uSolidOpacity * HALO_OUTWARD_OFFSET;
 
-  // Subtle per-particle position jitter during hold — "alive" liveliness.
-  // Halo particles jitter wider once the solid plane has settled.
-  float hold = smoothstep(0.85, 1.0, uProgress);
-  float haloAmp = mix(1.0, 3.2, isHalo * uSolidOpacity);
-  pos += hold * 0.022 * haloAmp * vec3(
-    sin(uTime * 1.3 + aRand * 30.0),
-    cos(uTime * 1.1 + aRand * 21.0),
-    sin(uTime * 0.9 + aRand * 12.0)
-  );
+  // NO per-particle position jitter. Particles sit on their exact letter
+  // targets and stay there — TIGHT, no wobble, no "glitchy" pop. Group-level
+  // float and breathing provide all the motion the wordmark needs.
 
-  // In-letter alpha fade: 1.0 → IN_LETTER_FADE (0.35) over the SOLID_FADE
-  // window. The solid plane emerges THROUGH the dimming particles — smooth
-  // crossfade with no visible swap. Halo particles keep full alpha.
+  // In-letter alpha fade: 1.0 → IN_LETTER_FADE over the SOLID envelope so
+  // the solid plane emerges THROUGH the dimming particles. As uSolidOpacity
+  // returns to 0 during SOLID OUT, in-letter alpha returns to 1.0 — particles
+  // remain visible after the solid vanishes.
   float inLetterFade = mix(1.0, IN_LETTER_FADE, uSolidOpacity);
   float depositFade = mix(inLetterFade, 1.0, isHalo);
 
-  // In-letter brightness ALSO dims during HOLD. This isn't in the user-stated
-  // spec but the math demands it: even at 0.35 alpha, additive overlap on
-  // letter cores sums past GOLD_PEAK and lemon-yellows the title. Dimming
-  // rgb to IN_LETTER_BRIGHTNESS_HOLD (10%) keeps the per-particle contribution
-  // small enough that the solid plane's GOLD_BODY remains the dominant pixel
-  // color where particles overlay it.
+  // Brightness modulation kept as a defensive knob (IN_LETTER_BRIGHTNESS_HOLD
+  // = 1.0 by spec → no-op). If overlap blow-out shows up in dense letter
+  // cores, lower this to reduce in-letter additive contribution.
   float inLetterBright = mix(1.0, IN_LETTER_BRIGHTNESS_HOLD, uSolidOpacity);
   float brightnessFactor = mix(inLetterBright, 1.0, isHalo);
   vCol *= brightnessFactor;
 
-  // Per-particle opacity shimmer during hold (±10%).
-  float shimmer = 1.0 + hold * 0.10 * sin(uTime * 2.0 + aRand * 40.0);
+  // Always-on calm shimmer (±SHIMMER_AMP). At ±1.5% with a slow frequency
+  // it reads as faint life, never as twinkly glitch. During INFLOW the
+  // base vA is rising so the shimmer is lost in the ramp-in; during HOLD
+  // it's the only per-particle alpha variation.
+  float shimmer = 1.0 + SHIMMER_AMP * sin(uTime * 0.8 + aRand * 30.0);
   vA = (0.35 + 0.65 * p) * shimmer * depositFade;
 
   vec4 mv = modelViewMatrix * vec4(pos, 1.0);
-  gl_PointSize = uSize * (0.55 + 0.6 * p) / -mv.z;
+  // CONSTANT apparent size from first frame to settled — no swelling as
+  // particles arrive. Previously uSize * (0.55 + 0.6 * p) / -mv.z ramped
+  // each particle's pixel size from 0.55x to 1.15x over INFLOW, which was
+  // half the perceived "expansion" during formation. Same size on
+  // DISSIPATE too — particles only translate and fade, never scale.
+  gl_PointSize = uSize / -mv.z;
   gl_Position = projectionMatrix * mv;
 }
 `
@@ -303,31 +295,34 @@ varying vec2 vUv;
 uniform sampler2D uTex;
 uniform float uOpacity;
 uniform float uShine;
-const vec3 BODY = ${hexToVec3(GOLD_BODY)}; // uniform letter body color (the spec "dark gold")
-const vec3 PEAK = ${hexToVec3(GOLD_PEAK)}; // shine highlight peak — hard ceiling
+const vec3 BODY = ${hexToVec3(GOLD_BODY)};       // bright warm gold — centre of the letters
+const vec3 BODY_EDGE = ${hexToVec3(GOLD_BODY_EDGE)}; // darker amber — outer edges of the wordmark
+const vec3 PEAK = ${hexToVec3(GOLD_PEAK)};       // shine highlight peak
 const float SHINE_BAND = ${SHINE_BAND.toFixed(3)};
-// Lift toward PEAK at the band centre. Math at peak: mix(BODY, PEAK, 0.45)
-// = (0.690, 0.549, 0.291) → L ≈ 49%, H ≈ 38°, S ≈ 41%. Readable warm gleam,
-// never approaches white.
-const float SHINE_LIFT = 0.45;
+const float SHINE_INTENSITY = ${SHINE_INTENSITY.toFixed(3)};
 const float DESATURATE_AMOUNT = ${DESATURATE_AMOUNT.toFixed(3)};
 void main() {
   float mask = texture2D(uTex, vUv).a;
   if (mask < 0.02) discard;
-  // Uniform body — no letter-edge gradient. Letters all read at GOLD_BODY.
-  vec3 base = BODY;
-  // L→R shine band, same uniform as the particle field so the sweep is one
-  // continuous band across both layers.
+  // Warm-gold gradient: BODY through the centre, easing toward BODY_EDGE at
+  // the outer ends of the wordmark. Same warm-gold family as the particles
+  // — never a flat lemon. Symmetric around vUv.x = 0.5.
+  // Edge mix: mix(BODY, BODY_EDGE, 0.6) = (0.725, 0.478, 0.112) → H≈36°,
+  // S≈73%, L≈42%. Warm darker gold at the L/O book-ends, brighter gold
+  // through the middle letters.
+  float centreDist = abs(vUv.x - 0.5) * 2.0;
+  vec3 base = mix(BODY, BODY_EDGE, centreDist * 0.6);
+  // L→R shine band — owned by this layer (no longer double-applied via the
+  // additive particle layer). At centre+peak: mix(BODY, PEAK, 0.55) =
+  // (0.963, 0.762, 0.272) → H≈39°, S≈90%, L≈62%. Bright warm sparkle.
   float shineDist = abs(vUv.x - uShine);
   float shineBoost = smoothstep(SHINE_BAND, 0.0, shineDist);
-  vec3 col = mix(base, PEAK, shineBoost * SHINE_LIFT);
-  // Gentle desat to keep saturation around 50% — pulls toward grey only,
-  // no hue shift.
+  vec3 col = mix(base, PEAK, shineBoost * SHINE_INTENSITY);
+  // Very gentle desat — preserves the warm saturated character.
   float lum = dot(col, vec3(0.299, 0.587, 0.114));
   col = mix(col, vec3(lum), DESATURATE_AMOUNT);
-  // Hard PEAK clamp — defensive; the mix() above already bounds col to PEAK
-  // since SHINE_LIFT < 1.0, but make the ceiling explicit so any future
-  // additive sources can't push past it.
+  // Hard PEAK clamp — defensive; mix() above is already bounded since
+  // SHINE_INTENSITY < 1.0 and BODY/BODY_EDGE are both ≤ PEAK per-channel.
   col = min(col, PEAK);
   gl_FragColor = vec4(col, mask * uOpacity);
 }
@@ -435,11 +430,14 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       const xs: number[] = []
       const ys: number[] = []
 
-      // Primary pass — SAMPLE_STEP grid, the main density backbone.
+      // Primary pass — SAMPLE_STEP grid, the main density backbone. The
+      // SAMPLE_ALPHA_THRESHOLD=200 cutoff means we only sample pixels deep
+      // inside the stroke (not the antialiased edge), so particles land
+      // strictly within the visible letterforms.
       for (let y = 0; y < TEX_H; y += SAMPLE_STEP) {
         const rowBase = y * TEX_W
         for (let x = 0; x < TEX_W; x += SAMPLE_STEP) {
-          if (data[(rowBase + x) * 4 + 3] > 128) {
+          if (data[(rowBase + x) * 4 + 3] > SAMPLE_ALPHA_THRESHOLD) {
             xs.push(x)
             ys.push(y)
           }
@@ -447,7 +445,7 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       }
 
       // Secondary pass — offset grid filling between primary samples for
-      // extra density. Both passes swirl in together during INFLOW.
+      // extra density. Same alpha threshold so all particles sit inside strokes.
       for (
         let y = SECOND_SAMPLE_OFFSET;
         y < TEX_H;
@@ -459,7 +457,7 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
           x < TEX_W;
           x += SECOND_SAMPLE_STEP
         ) {
-          if (data[(rowBase + x) * 4 + 3] > 128) {
+          if (data[(rowBase + x) * 4 + 3] > SAMPLE_ALPHA_THRESHOLD) {
             xs.push(x)
             ys.push(y)
           }
@@ -518,7 +516,12 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
           Math.cos(angle) * r + (Math.random() - 0.5) * SPREAD
         scatters[i * 3 + 1] =
           Math.sin(angle) * r + (Math.random() - 0.5) * SPREAD
-        scatters[i * 3 + 2] = (Math.random() - 0.5) * SCATTER_DIST * 0.4
+        // Scatter Z = target Z. Particles translate in X/Y only — no Z
+        // approach means no perspective scaling during convergence (and
+        // none during dissipate either). Was ±4.4 world units, which made
+        // particles physically approach the camera plane as they arrived,
+        // visually expanding each one as it neared its target.
+        scatters[i * 3 + 2] = wz
 
         // Settled color = GOLD_BODY exactly. The shine band lifts band-centre
         // particles toward GOLD_PEAK in the vertex shader; the settle color
@@ -602,7 +605,7 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       uFade: { value: 1 },
       uBrightness: { value: PARTICLE_BRIGHTNESS },
       uShine: { value: -SHINE_BAND }, // band initially fully off-screen left
-      uSolidOpacity: { value: 0 },    // 0 until SOLID_FADE_START; drives deposit fade
+      uSolidOpacity: { value: 0 },    // tracks solid envelope; drives in-letter alpha fade
     }),
     [],
   )
@@ -681,7 +684,7 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       const phaseT = t - INFLOW
       const rampIn = Math.min(1, phaseT / 0.4)
       floatAmount = rampIn * rampIn * (3 - 2 * rampIn)
-      const titleFormedT = SOLID_FADE_START * INFLOW + SOLID_FADE_MS / 1000
+      const titleFormedT = INFLOW + SOLID_IN_MS / 1000
       const breathStartT = titleFormedT + BREATH_START_DELAY_MS / 1000
       if (t > breathStartT) {
         groupScale = 1 + BREATH_AMP * Math.sin(state.clock.elapsedTime * BREATH_SPEED)
@@ -728,32 +731,35 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
     const floatX =
       Math.cos(clk * FLOAT_SPEED * 0.65) * FLOAT_AMP * 0.5 * floatAmount
 
-    // Solid LORAVO opacity timeline.
-    //   Fades 0→SOLID_OPACITY starting at SOLID_FADE_START × INFLOW,
-    //   over SOLID_FADE_MS (~last 20% of INFLOW into early HOLD).
-    //   Holds at SOLID_OPACITY through the rest of HOLD.
-    //   During DISSIPATE: fades SOLID_OPACITY→0 over the FIRST
-    //   SOLID_DISSOLVE_FRACTION of DISSIPATE. As uSolidOpacity drops, the
-    //   non-halo particles re-emerge (depositFade reverses), so the title
-    //   visibly DISSOLVES back into particles which then drift outward
-    //   through the remaining dissipate. No more "title lingering after
-    //   particles are gone" — by mid-dissipate the title is already
-    //   particles again.
-    const solidFadeStartT = SOLID_FADE_START * INFLOW
-    const solidFadeMsS = SOLID_FADE_MS / 1000
+    // Solid LORAVO envelope — appear → hold → disappear, ALL inside the
+    // HOLD window. By the time DISSIPATE starts, the solid is fully gone;
+    // only the particle LORAVO remains to drift up-and-out.
+    //
+    //   t < INFLOW                          : solid = 0 (particles forming)
+    //   INFLOW .. +SOLID_IN_MS              : solid 0 → 1
+    //   .. +SOLID_HOLD_MS                   : solid = 1
+    //   .. +SOLID_OUT_MS                    : solid 1 → 0
+    //   .. INFLOW + HOLD                    : solid = 0 (particles-only hold)
+    //   DISSIPATE                           : solid = 0
+    const solidInStartT = INFLOW
+    const solidInS = SOLID_IN_MS / 1000
+    const solidHoldS = SOLID_HOLD_MS / 1000
+    const solidOutS = SOLID_OUT_MS / 1000
+    const solidInEndT = solidInStartT + solidInS
+    const solidHoldEndT = solidInEndT + solidHoldS
+    const solidOutEndT = solidHoldEndT + solidOutS
     let solidOpacity: number
-    if (t < solidFadeStartT) {
+    if (t < solidInStartT) {
       solidOpacity = 0
-    } else if (t < solidFadeStartT + solidFadeMsS) {
-      const e = (t - solidFadeStartT) / solidFadeMsS
+    } else if (t < solidInEndT) {
+      const e = (t - solidInStartT) / solidInS
       const eased = e * e * (3 - 2 * e)
       solidOpacity = SOLID_OPACITY * eased
-    } else if (t < INFLOW + HOLD) {
+    } else if (t < solidHoldEndT) {
       solidOpacity = SOLID_OPACITY
-    } else if (t < TOTAL) {
-      const e = (t - INFLOW - HOLD) / DISSIPATE
-      const solidE = Math.min(1, e / SOLID_DISSOLVE_FRACTION)
-      const eased = solidE * solidE * (3 - 2 * solidE)
+    } else if (t < solidOutEndT) {
+      const e = (t - solidHoldEndT) / solidOutS
+      const eased = e * e * (3 - 2 * e)
       solidOpacity = SOLID_OPACITY * (1 - eased)
     } else {
       solidOpacity = 0
@@ -919,8 +925,12 @@ export default function ParticleWordmark({ onSequenceComplete }: Props) {
       camera={{ position: [0, 0, 5], fov: 50 }}
       gl={{ alpha: true, antialias: true }}
       dpr={[1, 2]}
+      // Opaque clear: WebGL clears to #05060a (alpha 1) on every frame, so the
+      // canvas is solid from the moment its context is created — no transparent
+      // window where the home page could show through during r3f init.
+      onCreated={({ gl }) => gl.setClearColor('#05060a', 1)}
       style={{
-        background: 'transparent',
+        background: '#05060a',
         cursor: 'default',
         width: '100%',
         height: '100%',

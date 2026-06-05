@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
 import SectionShell, { type SectionState } from './SectionShell'
+import DottedWorldMap from '../DottedWorldMap'
 
 const EASE_OUT_QUART: [number, number, number, number] = [0.22, 1, 0.36, 1]
 
@@ -32,7 +33,7 @@ export default function Section1Opening({
       interactive={interactive}
       className="opening"
     >
-      <div className="opening-mapbg" aria-hidden="true" />
+      <DottedWorldMap />
       <div className="opening-left">
         <div className="tagline">
           <motion.p {...reveal(0.20)}>Global awareness.</motion.p>

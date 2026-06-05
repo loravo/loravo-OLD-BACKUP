@@ -131,12 +131,15 @@ a {
    The r3f Canvas inside fills width:100%/height:100% so particles can
    render edge-to-edge across the whole screen. The wordmark itself is
    centred and sized via a viewport-responsive group scale in the
-   IntroParticleField, not by constraining the canvas. */
+   IntroParticleField, not by constraining the canvas. Background set
+   explicitly so this layer is opaque even before the canvas's GL context
+   initializes — the home page must not show through during r3f init. */
 .loravo-intro-canvas-wrap {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
+  background: #05060a;
 }
 
 .loravo-intro-dot {
@@ -510,16 +513,19 @@ a {
   position: relative;
 }
 
-.opening-mapbg {
+/* Wrapper for the DottedWorldMap canvas component — same back layer
+   the static .opening-mapbg used to sit on. Z-index 0 keeps it behind
+   .opening-left (z:2). The component itself handles draw + animation. */
+.opening-dotmap {
   position: absolute;
   inset: 0;
-  background-image: url('/images/world-map.jpg');
-  background-size: cover;
-  background-position: center;
-  background-repeat: no-repeat;
-  opacity: 0.5;
   z-index: 0;
   pointer-events: none;
+}
+.opening-dotmap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
 .opening-left {
