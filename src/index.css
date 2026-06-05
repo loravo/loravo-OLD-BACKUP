@@ -325,29 +325,8 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  /* Resting state matches commit 4223ec3 exactly: no background, no
-     backdrop-filter, no shadow, no border — clean nav floating over the
-     photo. The transition declaration is invisible at rest and only
-     governs how the glass eases in/out on hover. */
   padding: 28px 56px;
   pointer-events: auto;
-  transition:
-    background-color 450ms ease-in-out,
-    backdrop-filter 450ms ease-in-out,
-    -webkit-backdrop-filter 450ms ease-in-out,
-    padding-top 450ms ease-in-out,
-    padding-bottom 450ms ease-in-out;
-}
-
-.top-nav:hover {
-  /* Liquid-glass appears ONLY on hover. ~10% taller (28px → 31px each side),
-     flat translucent tint, 5px backdrop blur. No bottom edge line.
-     Header is fixed, so the height growth does not shift content below. */
-  padding-top: 31px;
-  padding-bottom: 31px;
-  background: rgba(24, 20, 16, 0.16);
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
 }
 
 .top-nav-brand {
@@ -486,17 +465,8 @@ a {
 /* Reduced-motion: skip the hover-driven nav animations. Active underline
    remains as a static indicator. */
 @media (prefers-reduced-motion: reduce) {
-  .top-nav,
   .top-nav-label::after {
     transition: none;
-  }
-  .top-nav:hover {
-    /* Match resting (no glass) so hover does nothing in reduced motion. */
-    padding-top: 28px;
-    padding-bottom: 28px;
-    background: transparent;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
   }
   .top-nav-link:hover .top-nav-label::after {
     transform: scaleX(0);
