@@ -246,19 +246,19 @@ export default function Section3Device({
           className="statement-line reveal"
           style={{ ['--reveal-delay' as string]: '0.7s' }}
         >
-          Built for those
+          The board,
         </h2>
         <h2
           className="statement-line italic reveal"
           style={{ ['--reveal-delay' as string]: '0.84s' }}
         >
-          who decide.
+          in your hand.
         </h2>
         <p
           className="device-subtitle reveal"
           style={{ ['--reveal-delay' as string]: '0.98s' }}
         >
-          The Command Center distills your day into three.
+          Thousands watched. Three that matter.
         </p>
         <ol className="device-list">
           <li
@@ -267,7 +267,7 @@ export default function Section3Device({
           >
             <span className="device-list-mark">i</span>
             <span>
-              <strong>Priority Signals</strong> — What deserves you.
+              <strong>Priority Signals</strong> — what deserves you.
             </span>
           </li>
           <li
@@ -276,7 +276,7 @@ export default function Section3Device({
           >
             <span className="device-list-mark">ii</span>
             <span>
-              <strong>Noise Filtered</strong> — Everything else, dismissed.
+              <strong>Noise</strong> — filtered out.
             </span>
           </li>
           <li
@@ -285,7 +285,7 @@ export default function Section3Device({
           >
             <span className="device-list-mark">iii</span>
             <span>
-              <strong>Focus Score</strong> — A live read on your edge.
+              <strong>Focus</strong> — a live read on your standing.
             </span>
           </li>
         </ol>

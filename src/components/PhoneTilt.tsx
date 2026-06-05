@@ -2,8 +2,8 @@ import { useEffect, useRef, type ReactNode } from 'react'
 
 type Props = { children: ReactNode }
 
-const MAX_TILT = 4 // degrees — subtle, expensive feel
-const LERP = 0.05 // slower interpolation = smoother
+const MAX_TILT = 2 // degrees — subtle, expensive feel
+const LERP = 0.03 // slower interpolation = smoother
 
 // Soft response curve: less reactive near center, more at edges. Stops the
 // phone from wobbling when the cursor crosses the middle line.

@@ -1162,13 +1162,13 @@ a {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(-8px);
+    transform: translateY(-4px);
   }
 }
 
 .phone-float {
   display: inline-block;
-  animation: phoneFloat 10s ease-in-out infinite;
+  animation: phoneFloat 16s ease-in-out infinite;
   will-change: transform;
 }
 
@@ -1184,7 +1184,7 @@ a {
 }
 
 .phone-container {
-  width: clamp(253px, 19.5vw, 322px);
+  width: clamp(215px, 16.5vw, 280px);
   aspect-ratio: 9 / 19.5;
   position: relative;
   margin: 0 auto;
@@ -1202,12 +1202,12 @@ a {
     #1c1c1e 50%,
     #2a2a2c 100%
   ) !important;
-  padding: 8px !important;
+  padding: 6px !important;
   border-radius: 58px !important;
   box-shadow:
     /* Layered ground shadow (PART G) — anchors the device */
-    0 30px 60px rgba(0, 0, 0, 0.55),
-    0 10px 25px rgba(0, 0, 0, 0.4),
+    0 24px 48px rgba(0, 0, 0, 0.42),
+    0 6px 14px rgba(0, 0, 0, 0.35),
     0 2px 6px rgba(0, 0, 0, 0.3),
     /* Outer top edge highlight — simulates overhead light catching the top */
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
@@ -1226,7 +1226,7 @@ a {
   border-radius: inherit;
   background: linear-gradient(
     135deg,
-    rgba(255, 255, 255, 0.08) 0%,
+    rgba(255, 255, 255, 0.05) 0%,
     rgba(255, 255, 255, 0) 50%
   );
   pointer-events: none;
@@ -1257,37 +1257,37 @@ a {
 
 .phone-btn-mute {
   left: -2px;
-  top: 78px;
+  top: 68px;
   width: 3px;
-  height: 14px;
+  height: 12px;
 }
 
 .phone-btn-vol-up {
   left: -2px;
-  top: 108px;
+  top: 94px;
   width: 3px;
-  height: 30px;
+  height: 26px;
 }
 
 .phone-btn-vol-down {
   left: -2px;
-  top: 148px;
+  top: 129px;
   width: 3px;
-  height: 30px;
+  height: 26px;
 }
 
 .phone-btn-power {
   right: -2px;
-  top: 130px;
+  top: 113px;
   width: 3px;
-  height: 50px;
+  height: 44px;
 }
 
 /* Pure-black glass screen — inner top shadow suggests bezel casting onto edge */
 .phone-screen {
   width: 100%;
   height: 100%;
-  border-radius: 50px;
+  border-radius: 52px;
   background: #000;
   overflow: hidden;
   position: relative;
@@ -1322,15 +1322,15 @@ a {
 .ios-screen-viewport > .dynamic-island,
 .dynamic-island {
   position: absolute !important;
-  top: 11px !important;
+  top: 10px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 71px !important;
-  height: 22px !important;
+  width: 62px !important;
+  height: 19px !important;
   aspect-ratio: auto !important;
   background: #000 !important;
   border: none !important;
-  border-radius: 11px !important;
+  border-radius: 10px !important;
   z-index: 120 !important;
   /* 15% white inset edge — visible against both the splash's near-black bg
      and the Loravo app's pure-black bg. Without this the pill blends in
@@ -1342,11 +1342,11 @@ a {
 .phone-screen .home-indicator,
 .home-indicator {
   position: absolute !important;
-  bottom: 8px !important;
+  bottom: 7px !important;
   left: 50% !important;
   /* horizontal centering applied via framer-motion x: '-50%' so scaleY composes */
-  width: 110px !important;
-  height: 5px !important;
+  width: 96px !important;
+  height: 4px !important;
   background: rgba(255, 255, 255, 0.55) !important;
   border: none !important;
   border-radius: 999px !important;
