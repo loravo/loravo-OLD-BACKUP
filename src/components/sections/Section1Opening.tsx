@@ -35,10 +35,12 @@ export default function Section1Opening({
     >
       <DottedWorldMap />
       <div className="opening-left">
+        <motion.p className="section-label" {...reveal(0.05)}>II — Opening</motion.p>
+        <motion.h2 className="opening-statement" {...reveal(0.16)}>We have always watched.</motion.h2>
         <div className="tagline">
-          <motion.p {...reveal(0.20)}>Global awareness.</motion.p>
-          <motion.p {...reveal(0.35)}>Real-time intelligence.</motion.p>
-          <motion.p {...reveal(0.50)}>Only what matters.</motion.p>
+          <motion.p {...reveal(0.34)}>Global awareness.</motion.p>
+          <motion.p {...reveal(0.46)}>Real-time intelligence.</motion.p>
+          <motion.p {...reveal(0.58)}>Only what matters.</motion.p>
         </div>
       </div>
     </SectionShell>

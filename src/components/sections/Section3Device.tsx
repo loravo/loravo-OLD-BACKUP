@@ -246,19 +246,19 @@ export default function Section3Device({
           className="statement-line reveal"
           style={{ ['--reveal-delay' as string]: '0.7s' }}
         >
-          The board,
+          Built to decide.
         </h2>
         <h2
           className="statement-line italic reveal"
           style={{ ['--reveal-delay' as string]: '0.84s' }}
         >
-          in your hand.
+          What reaches you was chosen.
         </h2>
         <p
           className="device-subtitle reveal"
           style={{ ['--reveal-delay' as string]: '0.98s' }}
         >
-          Thousands watched. Three that matter.
+          The rest stays quiet.
         </p>
         <ol className="device-list">
           <li

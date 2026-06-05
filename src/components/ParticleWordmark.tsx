@@ -20,13 +20,15 @@ const SHINE_START_DELAY_MS = 600   // shine starts 0.6s into HOLD
 const DISSIPATE_MS = 3200          // particles drift up-and-out (solid is already gone)
 const BREATH_START_DELAY_MS = 500  // breathing begins this long AFTER solid is fully in
 /* ---- Motion ---------------------------------------------------------- */
-const SWIRL = 1.5                  // vortex inflow swirl strength
+const SWIRL = 1.5                  // (unused — inflow no longer swirls; kept as a knob)
 const INFLOW_STAGGER = 0.45        // ±45% per-particle arrival stagger across full INFLOW
 const TIGHTEN_FRACTION = 0.30      // last 30% of INFLOW = particles converge HARD onto exact letterforms
-const FLOAT_AMP = 0.04             // positional float amplitude — primary "life" during HOLD
+const INFLOW_JITTER_RADIUS = 0.25  // world units — each particle starts within this radius of its OWN target
+                                   // (small enough to keep overall wordmark extent CONSTANT — no shrink-into-place)
+const FLOAT_AMP = 0.04             // positional float amplitude — primary "life" during HOLD (positional, never scale)
 const FLOAT_SPEED = 1.3            // float angular speed; period ≈ 4.8s
-const BREATH_AMP = 0.015           // HOLD breathing scale (±1.5%) — the only scale motion
-const BREATH_SPEED = 0.9           // breathing angular speed; period ≈ 7s
+const BREATH_AMP = 0                // HOLD breathing scale DISABLED — was ±1.5%; produced the post-form width wobble
+const BREATH_SPEED = 0.9           // (unused while BREATH_AMP=0)
 const SHIMMER_AMP = 0.015          // per-particle opacity twinkle (±1.5%) — calm, NOT glitchy
 /* ---- Colour (warm bright sparkly gold) — DO NOT TOUCH --------------- */
 const DUST_COLOR = '#7a4a0a'       // warm deep amber dust start
@@ -330,6 +332,13 @@ void main() {
 
 type Attrs = {
   positions: Float32Array
+  // inflowStarts: each particle's INFLOW start position = its own target +
+  // a small radial jitter (≤ INFLOW_JITTER_RADIUS). Used for the gather
+  // phase. The cloud's extent ≈ wordmark extent throughout — no global
+  // collapse-from-outside-the-wordmark.
+  inflowStarts: Float32Array
+  // scatters: each particle's DISSIPATE outflow target — far up-and-outward,
+  // off-screen by end of dissipate. Only used while uOutflow > 0.
   scatters: Float32Array
   colors: Float32Array
   rands: Float32Array
