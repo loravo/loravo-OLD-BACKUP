@@ -1319,12 +1319,12 @@ a {
   top: 11px !important;
   left: 50% !important;
   transform: translateX(-50%) !important;
-  width: 68px !important;
-  height: 21px !important;
+  width: 54px !important;
+  height: 17px !important;
   aspect-ratio: auto !important;
   background: #000 !important;
   border: none !important;
-  border-radius: 11px !important;
+  border-radius: 9px !important;
   z-index: 120 !important;
   /* 15% white inset edge — visible against both the splash's near-black bg
      and the Loravo app's pure-black bg. Without this the pill blends in
@@ -1553,7 +1553,7 @@ a {
    top: 11px + height: 22px places items on the island's midline (~22px). */
 .cc-statusbar {
   position: absolute;
-  top: 11px;
+  top: 8px;
   left: 0;
   right: 0;
   height: 22px;
@@ -1561,7 +1561,7 @@ a {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: 0 22px !important;
+  padding: 0 18px 0 22px !important;
   pointer-events: none;
 }
 
@@ -1585,7 +1585,7 @@ a {
 
 .cc-status-icons {
   display: flex;
-  gap: 4px !important;
+  gap: 3px !important;
   align-items: center;
   color: #fff;
   line-height: 1;

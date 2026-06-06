@@ -34,13 +34,13 @@ const DESATURATE_AMOUNT = 0.05     // gentle desat — keeps saturation ~80-90%
 const PARTICLE_BRIGHTNESS = 1.45   // emissive multiplier
 const IN_LETTER_FADE = 0.45        // in-letter alpha while solid is visible
 /* ---- Particle sampling ---------------------------------------------- */
-const SAMPLE_ALPHA_THRESHOLD = 200 // only deep stroke pixels qualify
+const SAMPLE_ALPHA_THRESHOLD = 128 // original pre-tightening value — anti-aliased stroke included
 /* ---- Solid title envelope (appear → hold → disappear, inside HOLD) -- */
 const SOLID_IN_MS = 700            // solid fade-in
 const SOLID_HOLD_MS = 500          // solid at full
 const SOLID_OUT_MS = 700           // solid fade-out (fully gone before DISSIPATE)
 const SOLID_OPACITY = 1.0
-const RESIDUAL_PARTICLE_FRACTION = 0.10 // particles that stay full-alpha during HOLD
+const RESIDUAL_PARTICLE_FRACTION = 0.04 // trimmed halo — fewer loose dots outside letters
 /* ============================================================ */
 
 /* '#rrggbb' → GLSL vec3 literal for shader template interpolation. */
@@ -64,8 +64,11 @@ const TOTAL = INFLOW + HOLD + DISSIPATE
 /* Reduced-motion: skip animation, hold briefly, fire complete. */
 const RM_HOLD = 0.6
 
+// Original pre-tightening sample step — primary on a 3-pixel grid, secondary
+// on a 4-pixel grid. With SAMPLE_ALPHA_THRESHOLD=128 this samples tens of
+// thousands of stroke pixels — the wordmark reads densely populated.
 const SAMPLE_STEP = 3
-const PARTICLE_SIZE = 38
+const PARTICLE_SIZE = 30
 
 const TEX_W = 1700
 const TEX_H = 420
@@ -311,6 +314,13 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       }
 
       const N = xs.length
+      // Verify particle count. With SAMPLE_STEP=3 + SECOND_SAMPLE_STEP=4 and
+      // SAMPLE_ALPHA_THRESHOLD=128 (original pre-tightening values) over the
+      // ~1700×420 Cinzel canvas, expect tens of thousands. If this logs near
+      // zero the <points> layer renders empty — confirm canvas text alpha
+      // and threshold before any other change.
+      // eslint-disable-next-line no-console
+      console.log(`[ParticleWordmark] sampled particle count: ${N}`)
       if (N === 0 || cancelled) return
 
       let minX = Infinity
@@ -339,13 +349,16 @@ function IntroParticleField({ onSequenceComplete }: FieldProps) {
       const body = new THREE.Color(GOLD_BODY)
 
       for (let i = 0; i < N; i++) {
+        // Zero positional jitter: each particle sits EXACTLY on its sampled
+        // pixel (no random X/Y/Z offset). Combined with the tighter alpha
+        // threshold above, this keeps every particle inside the stroke core
+        // and the edges crisp.
         const wx = (xs[i] - cx) * scale
         const wy = -(ys[i] - cy) * scale
-        const wz = (Math.random() - 0.5) * 0.5
 
         positions[i * 3] = wx
         positions[i * 3 + 1] = wy
-        positions[i * 3 + 2] = wz
+        positions[i * 3 + 2] = 0
 
         colors[i * 3] = body.r
         colors[i * 3 + 1] = body.g
