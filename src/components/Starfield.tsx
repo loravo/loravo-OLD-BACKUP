@@ -8,11 +8,14 @@ type Star = {
 
 const STAR_COUNT = 56
 const REVEAL_MS = 1400
-// Eased reveal used once past the initial intro: stars ease between their
-// faint mid-transition state and full opacity as a section settles.
-const TRANSITION_FADE_MS = 600
+// Two decoupled tweens (post-intro):
+//  - ARRIVE: quick settle to the faint level while scrolling onto a star page.
+//  - DEEPEN: slow, independent ease-out from faint -> full AFTER the scroll
+//    settles, so the field deepens gradually instead of snapping with the scroll.
+const ARRIVE_FADE_MS = 400
+const DEEPEN_MS = 2000
 // On a star page the field is already faintly present while scrolling in,
-// then ramps up to full as the transition settles — so it never pops.
+// then ramps up to full once settled — so it never pops.
 const FAINT_OPACITY = 0.3
 
 function seededRandom(seed: number) {
@@ -118,7 +121,9 @@ export default function Starfield({ introDone, transitioning, currentIdx }: Prop
               : 1
             : 0,
         transition: revealDone
-          ? `opacity ${TRANSITION_FADE_MS}ms ease`
+          ? transitioning
+            ? `opacity ${ARRIVE_FADE_MS}ms ease-out`
+            : `opacity ${DEEPEN_MS}ms ease-out`
           : `opacity ${REVEAL_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
       }}
     >
