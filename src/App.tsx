@@ -218,7 +218,11 @@ export default function App() {
 
   return (
     <>
-      <Starfield introDone={introDone} />
+      <Starfield
+        introDone={introDone}
+        transitioning={phase === 'transitioning'}
+        currentIdx={currentIdx}
+      />
       <AnimatePresence>
         {loaderMounted && (
           <LoravoIntro

@@ -483,31 +483,19 @@ a {
   position: relative;
 }
 
-/* Wrapper for the DottedWorldMap canvas component — same back layer
-   the static .opening-mapbg used to sit on. Z-index 0 keeps it behind
-   .opening-left (z:2). The component itself handles draw + animation. */
+/* Dotted world-map canvas for the Opening section. Z-index 0 keeps it
+   behind .opening-left (z:2). The canvas reads its render size from this
+   wrapper's bounding rect, so the wrapper must be sized — absolute + inset:0
+   fills the section. The component owns its own ambient motion (per-dot
+   twinkle + city-node sonar pulses), so no wrapper-level animation. */
 .opening-dotmap {
   position: absolute;
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.5;
-  overflow: hidden;
 }
 .opening-dotmap canvas {
   display: block;
-  width: 100%;
-  height: 100%;
-  animation: openingMapDrift 60s ease-in-out infinite alternate;
-  transform-origin: center;
-  will-change: transform;
-}
-@keyframes openingMapDrift {
-  from { transform: scale(1) translateY(0); }
-  to   { transform: scale(1.06) translateY(-1.5%); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .opening-dotmap canvas { animation: none; }
 }
 
 .opening-left {
@@ -1566,7 +1554,7 @@ a {
 }
 
 .cc-time {
-  font-size: 13px;
+  font-size: 11px;
   font-weight: 600;
   color: #fff;
   letter-spacing: -0.01em;
@@ -1585,7 +1573,7 @@ a {
 
 .cc-status-icons {
   display: flex;
-  gap: 3px !important;
+  gap: 2px !important;
   align-items: center;
   color: #fff;
   line-height: 1;
@@ -2004,6 +1992,37 @@ a {
   font-size: clamp(2.6rem, 5vw, 4.5rem);
 }
 
+.engine-feed {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 32px;
+  width: min(100%, 640px);
+}
+
+.engine-signal {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: baseline;
+  column-gap: 18px;
+  row-gap: 4px;
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--ink-50);
+  width: 100%;
+  text-align: left;
+}
+.engine-signal-meta { color: var(--gold-dim); white-space: nowrap; }
+.engine-signal-body { color: var(--ink-78); }
+.engine-signal-conf {
+  color: var(--gold-dim);
+  white-space: nowrap;
+  padding-left: 14px;
+  border-left: 1px solid rgba(214, 198, 170, 0.18);
+  justify-self: end;
+}
+
 .engine-underline {
   display: block;
   height: 1px;
@@ -2046,6 +2065,8 @@ a {
     left: 24px;
     top: 10vh;
   }
+  .engine-signal { grid-template-columns: 1fr auto; }
+  .engine-signal-body { grid-column: 1 / -1; }
 }
 
 /* ============================================================
@@ -2146,14 +2167,36 @@ a {
 
 .access-footer {
   position: absolute;
-  bottom: 32px;
-  left: 50%;
-  transform: translateX(-50%);
+  bottom: 28px;
+  left: 0;
+  right: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 26px;
+  padding: 0 32px;
+}
+
+.access-legal-link {
+  appearance: none;
+  -webkit-appearance: none;
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
   font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.4em;
-  color: var(--ink-30);
+  font-size: 9px;
+  letter-spacing: 0.26em;
   text-transform: uppercase;
+  color: var(--ink-30);
+  transition: color 0.4s var(--ease-section, ease);
+}
+.access-legal-link:hover,
+.access-legal-link:focus-visible { color: var(--gold); }
+.access-legal-link:focus { outline: none; }
+.access-legal-link:focus-visible { outline: 1px solid var(--gold-dim); outline-offset: 3px; }
+@media (max-width: 1024px) {
+  .access-footer { gap: 14px 18px; bottom: 18px; }
 }
 
 @media (max-width: 1024px) {

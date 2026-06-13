@@ -8,6 +8,12 @@ type Star = {
 
 const STAR_COUNT = 56
 const REVEAL_MS = 1400
+// Eased reveal used once past the initial intro: stars ease between their
+// faint mid-transition state and full opacity as a section settles.
+const TRANSITION_FADE_MS = 600
+// On a star page the field is already faintly present while scrolling in,
+// then ramps up to full as the transition settles — so it never pops.
+const FAINT_OPACITY = 0.3
 
 function seededRandom(seed: number) {
   // mulberry32 — deterministic so SSR/hydration don't mismatch and
@@ -22,13 +28,22 @@ function seededRandom(seed: number) {
   }
 }
 
+// Sections that should display the starfield/galaxy at rest. The first two
+// pages (idx 0 = Opening, idx 1 = Manifesto) stay starless.
+const STARLESS_SECTION_COUNT = 2
+
 type Props = {
   introDone: boolean
+  transitioning: boolean
+  currentIdx: number
 }
 
-export default function Starfield({ introDone }: Props) {
+export default function Starfield({ introDone, transitioning, currentIdx }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const [driftActive, setDriftActive] = useState(false)
+  // Once the slow initial reveal has played, subsequent opacity changes
+  // (hiding/showing during section transitions) use a quick fade instead.
+  const [revealDone, setRevealDone] = useState(false)
 
   const stars = useMemo<Star[]>(() => {
     const rand = seededRandom(0x10ad70)
@@ -51,9 +66,15 @@ export default function Starfield({ introDone }: Props) {
   // it's being faded in.
   useEffect(() => {
     if (!introDone) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    const t = window.setTimeout(() => setDriftActive(true), REVEAL_MS)
-    return () => window.clearTimeout(t)
+    const t = window.setTimeout(() => setRevealDone(true), REVEAL_MS)
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      return () => window.clearTimeout(t)
+    }
+    const d = window.setTimeout(() => setDriftActive(true), REVEAL_MS)
+    return () => {
+      window.clearTimeout(t)
+      window.clearTimeout(d)
+    }
   }, [introDone])
 
   useEffect(() => {
@@ -87,8 +108,18 @@ export default function Starfield({ introDone }: Props) {
       ref={ref}
       aria-hidden="true"
       style={{
-        opacity: introDone ? 1 : 0,
-        transition: `opacity ${REVEAL_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
+        // Star pages (III/IV/V): faintly present while scrolling in, easing up
+        // to full once settled — a continuous reveal, never a 0->1 pop.
+        // First two pages stay starless; nothing shows before the intro is done.
+        opacity:
+          introDone && currentIdx >= STARLESS_SECTION_COUNT
+            ? transitioning
+              ? FAINT_OPACITY
+              : 1
+            : 0,
+        transition: revealDone
+          ? `opacity ${TRANSITION_FADE_MS}ms ease`
+          : `opacity ${REVEAL_MS}ms cubic-bezier(0.16, 1, 0.3, 1)`,
       }}
     >
       {stars.map((s, i) => (

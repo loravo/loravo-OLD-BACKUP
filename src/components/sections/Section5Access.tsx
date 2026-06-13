@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import SectionShell, { type SectionState } from './SectionShell'
+import LegalOverlay from '../LegalOverlay'
 
 type Props = {
   state: SectionState
@@ -13,6 +14,7 @@ export default function Section5Access({
   interactive,
 }: Props) {
   const [email, setEmail] = useState('')
+  const [openDoc, setOpenDoc] = useState<string | null>(null)
 
   return (
     <SectionShell
@@ -25,13 +27,13 @@ export default function Section5Access({
         className="access-headline reveal"
         style={{ ['--reveal-delay' as string]: '0.7s' }}
       >
-        Be first.
+        Admission to the House.
       </h2>
       <h2
         className="access-headline italic reveal"
         style={{ ['--reveal-delay' as string]: '0.84s' }}
       >
-        Stay ahead.
+        Standing precedes access.
       </h2>
       <p
         className="access-subtitle reveal"
@@ -58,13 +60,19 @@ export default function Section5Access({
           Request access &rarr;
         </button>
       </form>
-      <footer
+      <nav
         className="access-footer reveal"
         style={{ ['--reveal-delay' as string]: '1.7s' }}
-        aria-hidden="true"
+        aria-label="Legal"
       >
-        LORAVO · MMXXVI · LXT
-      </footer>
+        <button type="button" className="access-legal-link" onClick={() => setOpenDoc('terms-of-service')}>Terms of Service</button>
+        <button type="button" className="access-legal-link" onClick={() => setOpenDoc('privacy-policy')}>Privacy Policy</button>
+        <button type="button" className="access-legal-link" onClick={() => setOpenDoc('contact')}>Contact</button>
+        <button type="button" className="access-legal-link" onClick={() => setOpenDoc('ai-use')}>AI Use</button>
+        <button type="button" className="access-legal-link" onClick={() => setOpenDoc('terms-of-disclosure')}>Terms of Disclosure</button>
+        <button type="button" className="access-legal-link" onClick={() => setOpenDoc('api-use')}>API Use</button>
+      </nav>
+      <LegalOverlay doc={openDoc} onClose={() => setOpenDoc(null)} />
     </SectionShell>
   )
 }

@@ -1,7 +1,5 @@
-import { useState } from 'react'
 import { motion } from 'framer-motion'
 import SectionShell, { type SectionState } from './SectionShell'
-import LegalOverlay from '../LegalOverlay'
 
 type Props = {
   state: SectionState
@@ -19,7 +17,6 @@ export default function Section2Manifesto({
   introDone,
   loaderExiting,
 }: Props) {
-  const [openDoc, setOpenDoc] = useState<string | null>(null)
   const shouldReveal = revealing || !!loaderExiting || !!introDone
 
   return (
@@ -75,32 +72,6 @@ export default function Section2Manifesto({
                 stay ahead of the room.
               </p>
             </div>
-            <div className="manifesto-feature-list">
-              <button type="button" className="manifesto-feature-item reveal" style={{ ['--reveal-delay' as string]: '1.10s' }} onClick={() => setOpenDoc('terms-of-service')}>
-                <span className="manifesto-feature-label" data-text="Terms of Service">Terms of Service</span>
-                <span className="manifesto-feature-plus" aria-hidden="true">+</span>
-              </button>
-              <button type="button" className="manifesto-feature-item reveal" style={{ ['--reveal-delay' as string]: '1.18s' }} onClick={() => setOpenDoc('privacy-policy')}>
-                <span className="manifesto-feature-label" data-text="Privacy Policy">Privacy Policy</span>
-                <span className="manifesto-feature-plus" aria-hidden="true">+</span>
-              </button>
-              <button type="button" className="manifesto-feature-item reveal" style={{ ['--reveal-delay' as string]: '1.26s' }} onClick={() => setOpenDoc('contact')}>
-                <span className="manifesto-feature-label" data-text="Contact">Contact</span>
-                <span className="manifesto-feature-plus" aria-hidden="true">+</span>
-              </button>
-              <button type="button" className="manifesto-feature-item reveal" style={{ ['--reveal-delay' as string]: '1.34s' }} onClick={() => setOpenDoc('ai-use')}>
-                <span className="manifesto-feature-label" data-text="AI Use">AI Use</span>
-                <span className="manifesto-feature-plus" aria-hidden="true">+</span>
-              </button>
-              <button type="button" className="manifesto-feature-item reveal" style={{ ['--reveal-delay' as string]: '1.42s' }} onClick={() => setOpenDoc('terms-of-disclosure')}>
-                <span className="manifesto-feature-label" data-text="Terms of Disclosure">Terms of Disclosure</span>
-                <span className="manifesto-feature-plus" aria-hidden="true">+</span>
-              </button>
-              <button type="button" className="manifesto-feature-item reveal" style={{ ['--reveal-delay' as string]: '1.50s' }} onClick={() => setOpenDoc('api-use')}>
-                <span className="manifesto-feature-label" data-text="API Use">API Use</span>
-                <span className="manifesto-feature-plus" aria-hidden="true">+</span>
-              </button>
-            </div>
           </div>
         </div>
 
@@ -113,7 +84,6 @@ export default function Section2Manifesto({
           <span className="manifesto-scroll-label">Scroll</span>
         </div>
       </div>
-      <LegalOverlay doc={openDoc} onClose={() => setOpenDoc(null)} />
     </SectionShell>
   )
 }

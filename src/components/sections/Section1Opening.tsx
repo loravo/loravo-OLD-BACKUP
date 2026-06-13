@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion'
-import SectionShell, { type SectionState } from './SectionShell'
 import DottedWorldMap from '../DottedWorldMap'
+import SectionShell, { type SectionState } from './SectionShell'
 
 const EASE_OUT_QUART: [number, number, number, number] = [0.22, 1, 0.36, 1]
 

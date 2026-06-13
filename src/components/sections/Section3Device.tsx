@@ -88,18 +88,21 @@ function IconCalendar() {
 
 function IconSignal() {
   // Cellular: four 3px-wide bars, 1.5px gaps, increasing height 4/6/8/10.
+  // Bars 1-3 active (bright); bar 4 dim/inactive but clearly visible — reads
+  // as "3 of 4 bars" signal, iPhone-style. Fill set per-rect (not inherited)
+  // so neither state can drop to black.
   return (
     <svg
-      width="17"
-      height="11"
-      viewBox="0 0 17 10"
-      fill="rgba(255,255,255,0.95)"
+      width="14"
+      height="9"
+      viewBox="0 0 17 11"
+      shape-rendering="crispEdges"
       aria-hidden="true"
     >
-      <rect x="0" y="6" width="3" height="4" rx="0.5" />
-      <rect x="4.5" y="4" width="3" height="6" rx="0.5" />
-      <rect x="9" y="2" width="3" height="8" rx="0.5" />
-      <rect x="13.5" y="0" width="3" height="10" rx="0.5" />
+      <rect x="0" y="7" width="3" height="4" rx="0.5" fill="rgba(255,255,255,0.95)" />
+      <rect x="4.5" y="5" width="3" height="6" rx="0.5" fill="rgba(255,255,255,0.95)" />
+      <rect x="9" y="3" width="3" height="8" rx="0.5" fill="rgba(255,255,255,0.95)" />
+      <rect x="13.5" y="1" width="3" height="10" rx="0.5" fill="rgba(255,255,255,0.4)" />
     </svg>
   )
 }
@@ -108,8 +111,8 @@ function IconWifi() {
   // Three thin arcs + dot — concentric, opening downward
   return (
     <svg
-      width="16"
-      height="11"
+      width="13"
+      height="9"
       viewBox="0 0 15 11"
       fill="none"
       stroke="currentColor"
@@ -128,8 +131,8 @@ function IconBattery() {
   // Thin outline + ~85% inner charge fill + small nub on the right
   return (
     <svg
-      width="24"
-      height="11"
+      width="20"
+      height="9"
       viewBox="0 0 24 11"
       fill="none"
       aria-hidden="true"
