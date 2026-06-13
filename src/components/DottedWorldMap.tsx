@@ -1,31 +1,20 @@
 import { useEffect, useRef } from 'react'
 
 /* ============================================================
-   Living dotted world map. Renders a single <canvas> filling
-   its parent. Dots are sampled ONCE from public/images/world-map.jpg
-   so the silhouette matches the original image exactly, then a slow
-   per-dot twinkle and a handful of "city" pulses are animated on
-   rAF. No signal arcs. Matte gold, restrained motion.
+   City-node overlay for the Opening map. Renders a single <canvas>
+   filling its parent. The dotted-continent silhouette is supplied by
+   the .opening-mapbg raster underneath; this canvas draws ONLY the
+   six city nodes — soft halo, slow sonar ring, bright matte core.
    ============================================================ */
 
 const GOLD = '#d4a85a'             // matches CSS token --gold
 const GOLD_RGB = '212, 168, 90'    // same colour for rgba() strings
 
+/* The image is still loaded so we can read its natural dimensions —
+ * city positions are normalised against them, and the canvas uses the
+ * same cover-fit transform as .opening-mapbg so the nodes land on the
+ * countries they're meant to. */
 const MAP_IMG_SRC = '/images/world-map.jpg'
-
-/* ---- Sampling knobs ---- */
-const SAMPLE_MAX_W = 800           // downscale source image to this width for sampling
-const GRID_STEP = 6                // pixels in sampled space — 6-8 reads as "dotted, not dense"
-const LUM_THRESHOLD = 110          // 0-255; pixels brighter than this become a dot
-const GRID_JITTER = 0.5            // ±half a step of randomness so dots don't read as a lattice
-
-/* ---- Look knobs ---- */
-const BASE_DOT_RADIUS = 1.4        // CSS pixels (canvas scales by DPR at draw time)
-const BASE_ALPHA_MIN = 0.32
-const BASE_ALPHA_MAX = 0.72
-const TWINKLE_AMPL = 0.15          // ±this around each dot's baseAlpha
-const TWINKLE_FREQ_MIN = 0.22      // radians/sec — slow, multi-second periods
-const TWINKLE_FREQ_MAX = 0.55
 
 /* ---- City pulse knobs ---- */
 const CITY_CORE_RADIUS = 3.2       // CSS px
@@ -36,24 +25,19 @@ const CITY_PULSE_MAX_R = 24
 const CITY_PULSE_PERIOD = 3.6      // seconds per pulse
 const CITY_PULSE_RING_ALPHA = 0.38 // peak ring alpha at t=0
 
-/* Approximate normalised hub positions on the world-map image
- * (x and y in 0..1). Tunable once we see it in the browser. */
+/* Normalised hub positions (x and y in 0..1) measured directly from the
+ * bright city glows in /public/images/world-map.jpg by luminance peak
+ * detection + non-max suppression. Index order is stable; later card
+ * content is keyed by index. NOTE: the image has no Middle East glow —
+ * slot 4 was previously "Dubai-ish" and now holds Australia instead. */
 const CITY_NODES: ReadonlyArray<{ nx: number; ny: number }> = [
-  { nx: 0.26, ny: 0.38 }, // NE US (NYC-ish)
-  { nx: 0.48, ny: 0.32 }, // W Europe (London-ish)
-  { nx: 0.83, ny: 0.42 }, // E Asia (Tokyo-ish)
-  { nx: 0.34, ny: 0.68 }, // SE Brazil (São Paulo)
-  { nx: 0.60, ny: 0.46 }, // Middle East (Dubai-ish)
-  { nx: 0.77, ny: 0.58 }, // SE Asia (Singapore-ish)
+  { nx: 0.3050, ny: 0.3889 }, // NE US (NYC-ish)
+  { nx: 0.5203, ny: 0.3698 }, // Europe (central — east of London)
+  { nx: 0.7428, ny: 0.4081 }, // E Asia (China/Japan corridor)
+  { nx: 0.3983, ny: 0.6376 }, // SE Brazil (São Paulo-ish)
+  { nx: 0.7967, ny: 0.7141 }, // Australia (Sydney-ish) — was "Middle East"
+  { nx: 0.7464, ny: 0.5802 }, // SE Asia (Singapore-ish)
 ]
-
-type Dot = {
-  sx: number      // source-image pixel x
-  sy: number      // source-image pixel y
-  baseA: number   // baseline alpha
-  phase: number   // 0..2π
-  freq: number    // rad/sec
-}
 
 type City = { nx: number; ny: number; phase: number }
 
@@ -72,7 +56,6 @@ export default function DottedWorldMap() {
 
     let mounted = true
     let rafId: number | null = null
-    let dots: Dot[] = []
     let cities: City[] = []
     let imgW = 0
     let imgH = 0
@@ -92,8 +75,8 @@ export default function DottedWorldMap() {
       size.dpr = dpr
     }
 
-    /* Cover-fit transform — same behaviour as background-size:cover on the
-     * original .opening-mapbg, so the dot field crops/scales identically. */
+    /* Cover-fit transform — same behaviour as background-size:cover on
+     * .opening-mapbg underneath, so city nodes align with the raster. */
     const cover = () => {
       if (imgW === 0 || imgH === 0) return { scale: 1, offX: 0, offY: 0 }
       const scale = Math.max(size.w / imgW, size.h / imgH)
@@ -108,21 +91,6 @@ export default function DottedWorldMap() {
       ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0)
       ctx.clearRect(0, 0, size.w, size.h)
       const { scale, offX, offY } = cover()
-
-      // --- Field of twinkling dots ---
-      ctx.fillStyle = GOLD
-      for (let i = 0; i < dots.length; i++) {
-        const d = dots[i]
-        let a = d.baseA + Math.sin(tSec * d.freq + d.phase) * TWINKLE_AMPL
-        if (a < 0) a = 0
-        else if (a > 1) a = 1
-        ctx.globalAlpha = a
-        const cx = d.sx * scale + offX
-        const cy = d.sy * scale + offY
-        ctx.beginPath()
-        ctx.arc(cx, cy, BASE_DOT_RADIUS, 0, Math.PI * 2)
-        ctx.fill()
-      }
 
       // --- City nodes: soft static halo + expanding ring + bright core ---
       for (let i = 0; i < cities.length; i++) {
@@ -166,16 +134,6 @@ export default function DottedWorldMap() {
       ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0)
       ctx.clearRect(0, 0, size.w, size.h)
       const { scale, offX, offY } = cover()
-      ctx.fillStyle = GOLD
-      for (let i = 0; i < dots.length; i++) {
-        const d = dots[i]
-        ctx.globalAlpha = d.baseA
-        const cx = d.sx * scale + offX
-        const cy = d.sy * scale + offY
-        ctx.beginPath()
-        ctx.arc(cx, cy, BASE_DOT_RADIUS, 0, Math.PI * 2)
-        ctx.fill()
-      }
       for (let i = 0; i < cities.length; i++) {
         const c = cities[i]
         const cx = c.nx * imgW * scale + offX
@@ -199,7 +157,8 @@ export default function DottedWorldMap() {
 
     resize()
 
-    // Sample the map image into a dot field on first load.
+    // Load the source image only to read its natural dimensions, which
+    // anchor the cover-fit math for the city nodes.
     const img = new Image()
     img.decoding = 'async'
     img.src = MAP_IMG_SRC
@@ -207,44 +166,6 @@ export default function DottedWorldMap() {
       if (!mounted) return
       imgW = img.naturalWidth
       imgH = img.naturalHeight
-
-      const scale = Math.min(1, SAMPLE_MAX_W / imgW)
-      const sw = Math.max(1, Math.round(imgW * scale))
-      const sh = Math.max(1, Math.round(imgH * scale))
-      const off = document.createElement('canvas')
-      off.width = sw
-      off.height = sh
-      const offCtx = off.getContext('2d', { willReadFrequently: true })
-      if (!offCtx) return
-      offCtx.drawImage(img, 0, 0, sw, sh)
-      let data: ImageData
-      try {
-        data = offCtx.getImageData(0, 0, sw, sh)
-      } catch {
-        // Same-origin so this shouldn't throw, but if it does we just stay blank.
-        return
-      }
-      const bytes = data.data
-      const invScale = 1 / scale
-      const collected: Dot[] = []
-      for (let y = 0; y < sh; y += GRID_STEP) {
-        for (let x = 0; x < sw; x += GRID_STEP) {
-          const i = (y * sw + x) * 4
-          // Rec.709 luminance — picks the lit parts of the map.
-          const lum = 0.2126 * bytes[i] + 0.7152 * bytes[i + 1] + 0.0722 * bytes[i + 2]
-          if (lum < LUM_THRESHOLD) continue
-          const jx = (Math.random() - 0.5) * GRID_STEP * GRID_JITTER
-          const jy = (Math.random() - 0.5) * GRID_STEP * GRID_JITTER
-          collected.push({
-            sx: (x + jx) * invScale,
-            sy: (y + jy) * invScale,
-            baseA: BASE_ALPHA_MIN + Math.random() * (BASE_ALPHA_MAX - BASE_ALPHA_MIN),
-            phase: Math.random() * Math.PI * 2,
-            freq: TWINKLE_FREQ_MIN + Math.random() * (TWINKLE_FREQ_MAX - TWINKLE_FREQ_MIN),
-          })
-        }
-      }
-      dots = collected
       cities = CITY_NODES.map((c) => ({
         nx: c.nx,
         ny: c.ny,

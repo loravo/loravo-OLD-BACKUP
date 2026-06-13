@@ -483,15 +483,29 @@ a {
   position: relative;
 }
 
-/* Dotted world-map canvas for the Opening section. Z-index 0 keeps it
-   behind .opening-left (z:2). The canvas reads its render size from this
-   wrapper's bounding rect, so the wrapper must be sized — absolute + inset:0
-   fills the section. The component owns its own ambient motion (per-dot
-   twinkle + city-node sonar pulses), so no wrapper-level animation. */
-.opening-dotmap {
+/* Raster world-map background. Supplies the dotted-continent silhouette
+   underneath the canvas city pulses. Cover-fit matches the canvas's cover
+   transform so city nodes align with the image. */
+.opening-mapbg {
   position: absolute;
   inset: 0;
   z-index: 0;
+  background-image: url('/images/world-map.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* City-node canvas for the Opening section. Sits above the raster (z:1),
+   below the text (.opening-left z:2). The canvas reads its render size
+   from this wrapper's bounding rect, so the wrapper must be sized —
+   absolute + inset:0 fills the section. */
+.opening-dotmap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
   pointer-events: none;
 }
 .opening-dotmap canvas {

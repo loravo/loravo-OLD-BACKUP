@@ -33,6 +33,7 @@ export default function Section1Opening({
       interactive={interactive}
       className="opening"
     >
+      <div className="opening-mapbg" aria-hidden="true" />
       <DottedWorldMap />
       <div className="opening-left">
         <motion.p className="section-label" {...reveal(0.05)}>II — Opening</motion.p>
