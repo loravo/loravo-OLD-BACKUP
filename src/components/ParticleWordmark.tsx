@@ -21,7 +21,7 @@ const DISSIPATE_MS = 3200          // particles drift elegantly for 3.2s, starti
 const BREATH_START_DELAY_MS = 500  // breathing begins this long AFTER solid is fully in
 /* ---- Motion ---------------------------------------------------------- */
 const SWIRL = 1.5                  // vortex inflow swirl strength
-const INFLOW_STAGGER = 0.45        // ±45% per-particle arrival stagger across full INFLOW
+const INFLOW_STAGGER = 0.22        // ±22% arrival stagger — tighter so the cloud reads as ONE coordinated flock arriving together, not individuals trickling in
 const TIGHTEN_FRACTION = 0.30      // last 30% of INFLOW = particles converge HARD onto exact letterforms
 const FLOAT_AMP = 0.0              // frozen position when compact
 const FLOAT_SPEED = 1.3            // float angular speed
@@ -41,7 +41,7 @@ const PARTICLE_BRIGHTNESS = 1.15   // emissive multiplier
 const IN_LETTER_FADE = 1.0         // particles stay perfectly solid and don't fade out behind the solid wordmark!
 const IN_LETTER_BRIGHTNESS_HOLD = 1.0  // no rgb dim — full sparkle on top of the solid plane
 /* ---- Particle sampling (realism) ------------------------------------- */
-const SAMPLE_ALPHA_THRESHOLD = 200 // tighter — only deep stroke pixels qualify (was 128 = soft edges)
+const SAMPLE_ALPHA_THRESHOLD = 128 // fill the FULL stroke (incl. softer interior pixels) so letters read solid — NOT raised, that's what thinned/holed the strokes before
 /* ---- Solid title envelope (appear → hold → disappear, inside HOLD) -- */
 const SOLID_IN_MS = 700            // 0 → 1 fade-in over this duration
 const SOLID_HOLD_MS = 500          // solid sits at full
@@ -109,10 +109,10 @@ const RM_HOLD = 0.6
 
 /* Lower sampling step → denser letterforms (~75% more particles than
  * step=4). 30k-ish particles renders comfortably in modern WebGL. */
-const SAMPLE_STEP = 3
+const SAMPLE_STEP = 2
 /* Splash-sized particle: bigger than the hero version (was 25) so the
  * letterforms still read as filled gold at viewport-splash scale. */
-const PARTICLE_SIZE = 38
+const PARTICLE_SIZE = 44
 /* Particles start ~2.2× viewport-width away — still well past every edge for
  * the dissipate radial warp, but close enough that they're already on-screen
  * by mid-INFLOW, so the wordmark visibly forms from dust rather than the
@@ -146,6 +146,7 @@ uniform float uTime;
 uniform float uSize;
 uniform float uShine;        // declared for symmetry; particles don't use it after the shine move
 uniform float uSolidOpacity; // 0→1 as solid LORAVO fades in
+uniform float uInflowPhase;  // 1 during INFLOW/HOLD (coherent flock curl), 0 during DISSIPATE (even radial fly-away)
 varying vec3 vCol;
 varying float vA;
 
@@ -176,15 +177,27 @@ void main() {
   vec3 target = position;
   vec3 straight = mix(aScatter, target, p);
 
-  // Vortex curve — rotate the offset-from-target by an angle that peaks
-  // mid-flight (sin(πp) bell). Per-particle sign and magnitude from
-  // aRand give each particle its own arc, organic not uniform.
-  // The rotation vanishes at p=0 and p=1, so particles still START at
-  // aScatter and END exactly at target.
+  // Flock curl — rotate the offset-from-target by an angle that peaks
+  // mid-flight (sin(πp) bell). The rotation vanishes at p=0 and p=1, so
+  // particles still START at aScatter and END exactly at target.
+  //
+  // INFLOW (uInflowPhase=1): all particles curl the SAME direction with
+  // only per-particle MAGNITUDE variation (0.7..1.0). The whole cloud
+  // rotates as one coherent murmuration sweeping into place — neighbours
+  // follow similar curved paths instead of each picking a random sign and
+  // drifting in independently. The rotation is about the wordmark centre
+  // and nets to zero at both ends, so the centroid stays dead-centre and
+  // the envelope is unchanged (symmetry preserved — no left drift).
+  //
+  // DISSIPATE (uInflowPhase=0): falls back to the original per-particle
+  // random sign so the fly-away stays EVEN/radial (signs cancel across the
+  // cloud → no net spin), exactly as before. The crossfade happens during
+  // HOLD where arc=0, so there is no visible pop at the switch.
   vec3 offset = straight - target;
   float arc = sin(p * 3.14159);                  // 0 → 1 → 0
-  float swirlSign = (aRand - 0.5) * 2.0;         // -1 → 1
-  float swirlAngle = SWIRL * swirlSign * arc * 0.6;
+  float coherentAngle = SWIRL * (0.7 + 0.3 * aRand) * arc * 0.6; // one direction
+  float scatterAngle  = SWIRL * (aRand - 0.5) * 2.0 * arc * 0.6; // original random
+  float swirlAngle = mix(scatterAngle, coherentAngle, uInflowPhase);
   float c = cos(swirlAngle);
   float s = sin(swirlAngle);
   vec2 rotated = vec2(
@@ -337,7 +350,7 @@ type Attrs = {
 /* Second sampling pass — adds density by hitting positions between the
  * primary SAMPLE_STEP=3 grid. With offset (2,2) the two grids barely
  * overlap, yielding ~16k extra particles on top of the first pass. */
-const SECOND_SAMPLE_STEP = 4
+const SECOND_SAMPLE_STEP = 3
 const SECOND_SAMPLE_OFFSET = 2
 
 type FieldProps = {

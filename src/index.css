@@ -565,18 +565,20 @@ a {
   z-index: 15;
   width: clamp(280px, 24vw, 340px);
   padding: 22px;
-  background: rgba(20, 18, 14, 0.72);
-  border: 1px solid rgba(212, 168, 90, 0.32);
   border-radius: 22px;
-  box-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.55),
-    0 4px 12px rgba(0, 0, 0, 0.4);
   color: var(--ink-100);
   font-family: var(--sans);
-  /* ===== FROSTED MATERIAL — dial these two values to taste ===== */
-  backdrop-filter: blur(20px) saturate(120%);
-  -webkit-backdrop-filter: blur(20px) saturate(120%);
-  /* ============================================================ */
+  background:
+    linear-gradient(155deg, rgba(255, 246, 230, 0.10), rgba(255, 246, 230, 0) 42%),
+    rgba(18, 16, 12, 0.62);
+  border: 1px solid rgba(212, 168, 90, 0.30);
+  box-shadow:
+    0 28px 70px rgba(0, 0, 0, 0.60),
+    0 6px 18px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 246, 230, 0.22),
+    inset 0 0 0 1px rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(26px) saturate(135%);
+  -webkit-backdrop-filter: blur(26px) saturate(135%);
 }
 .opening-card-image {
   width: 100%;
@@ -755,24 +757,24 @@ a {
   /* Faint amber cast + slight desat — pulls the scene into a single
      candlelit tonal range so type and image feel of the same world. */
   filter: saturate(0.92) sepia(0.06);
-  /* Slow scale 1.06 -> 1.0 -> 1.06 over 24s — combined with the parent
-     pan this reads as a slow camera push, not a straight zoom. */
-  animation: manifesto-ken-burns 24s ease-in-out infinite;
+  /* Scale + translate move together along one diagonal over 36s — a slow
+     camera glide up-left toward the journal, easing out to a destination
+     and only gradually settling back, never a symmetric in/out pulse. */
+  animation: manifesto-ken-burns 36s ease-in-out infinite;
 }
 
 @keyframes manifesto-ken-burns {
-  0%   { transform: scale(1.06); }
-  50%  { transform: scale(1); }
-  100% { transform: scale(1.06); }
+  0%   { transform: scale(1.04) translate(0, 0); }
+  50%  { transform: scale(1.09) translate(-1.5%, -1.2%); }
+  100% { transform: scale(1.04) translate(0, 0); }
 }
 
-/* Tiny asymmetric drift, never exceeds ±8px on either axis so it stays
-   within the .manifesto-bg's 12px inset buffer. */
+/* Gentle single-direction drift that COMPLEMENTS the img's up-left glide
+   (same diagonal), reduced amplitude so the two read as one coherent
+   camera move. Never exceeds ±8px, staying within the 12px inset buffer. */
 @keyframes manifesto-pan {
   0%   { transform: translate(0, 0); }
-  25%  { transform: translate(6px, -4px); }
-  50%  { transform: translate(8px, 4px); }
-  75%  { transform: translate(-4px, 6px); }
+  50%  { transform: translate(-5px, -4px); }
   100% { transform: translate(0, 0); }
 }
 

@@ -49,16 +49,16 @@ const CITY_STATIC_ENV = 0.4        // reduced-motion: settled mid-breath glow
  * keyed by index. All nodes share one size + glow (see knobs) — no beacon
  * dominates — and the set is spread for genuine global coverage: two over
  * North America, one each over South America, Europe, Asia, Australia.
- * NOTE: slot 4 was once "Dubai-ish", now Australia. Slot 5 was once
- * maritime SE Asia (Singapore) — it read as ocean, so it now sits over the
- * western US instead. */
+ * Positions were verified by sampling raster luminance in a window around
+ * each coord (land = bright dots, ocean = near-black) and snapping each node
+ * to the densest dotted landmass in its region, so none sits on water. */
 export const CITY_NODES: ReadonlyArray<{ nx: number; ny: number }> = [
-  { nx: 0.3050, ny: 0.3889 }, // NE US (NYC-ish)
+  { nx: 0.2480, ny: 0.3600 }, // NE US (eastern N. America)
   { nx: 0.5203, ny: 0.3698 }, // Europe (central — east of London)
-  { nx: 0.7428, ny: 0.4081 }, // E Asia (China/Japan corridor)
-  { nx: 0.3983, ny: 0.6376 }, // SE Brazil (São Paulo-ish)
-  { nx: 0.7967, ny: 0.7141 }, // Australia (Sydney-ish)
-  { nx: 0.1950, ny: 0.3950 }, // Western US (central/west N. America landmass)
+  { nx: 0.7680, ny: 0.4160 }, // E Asia (China/Japan corridor)
+  { nx: 0.4180, ny: 0.5880 }, // Brazil (S. America)
+  { nx: 0.7880, ny: 0.6960 }, // Australia
+  { nx: 0.1760, ny: 0.3000 }, // Western N. America
 ]
 
 type City = {

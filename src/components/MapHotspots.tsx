@@ -43,15 +43,30 @@ type CardContent = { headline: string; detail: string }
  * (renders no hotspot, no card). Phase 2 only wires index 1; the rest
  * land in a later phase once the mechanism is proven. */
 const CITY_CARDS: ReadonlyArray<CardContent | null> = [
-  null,
+  {
+    headline: 'New York',
+    detail: 'Capital repositioning ahead of the open. Quietly.',
+  },
   {
     headline: 'London',
     detail: 'Markets shifting overnight. You should see this.',
   },
-  null,
-  null,
-  null,
-  null,
+  {
+    headline: 'Tokyo',
+    detail: 'Supply lines tightening before the announcement.',
+  },
+  {
+    headline: 'São Paulo',
+    detail: "Commodity flows turning. The desks haven't noticed yet.",
+  },
+  {
+    headline: 'Sydney',
+    detail: 'A policy signal, twelve hours before the wire.',
+  },
+  {
+    headline: 'Singapore',
+    detail: 'Shipping lanes clearing. Someone moved early.',
+  },
 ]
 
 type Props = {
