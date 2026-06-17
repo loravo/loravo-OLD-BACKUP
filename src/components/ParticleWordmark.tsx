@@ -14,31 +14,31 @@ import * as THREE from 'three'
    ============================================================ */
 /* ---- Phase durations (ms) ------------------------------------------ */
 const INFLOW_MS = 3400             // slow dust gather + positional convergence
-const HOLD_MS = 2200               // SOLID_IN + SOLID_HOLD + SOLID_OUT + ~300ms particle-only
-const SHINE_MS = 2000              // L→R shine sweep within HOLD
-const SHINE_START_DELAY_MS = 600   // shine starts 0.6s into HOLD
-const DISSIPATE_MS = 3200          // particles drift up-and-out (solid is already gone)
+const HOLD_MS = 1200               // SOLID_IN + SOLID_HOLD (DISSIPATE begins exactly with SOLID_OUT)
+const SHINE_MS = 1200              // L→R shine sweep
+const SHINE_START_DELAY_MS = 300   // shine starts 0.3s into HOLD
+const DISSIPATE_MS = 3200          // particles drift elegantly for 3.2s, starting simultaneously with wordmark fade
 const BREATH_START_DELAY_MS = 500  // breathing begins this long AFTER solid is fully in
 /* ---- Motion ---------------------------------------------------------- */
 const SWIRL = 1.5                  // vortex inflow swirl strength
 const INFLOW_STAGGER = 0.45        // ±45% per-particle arrival stagger across full INFLOW
 const TIGHTEN_FRACTION = 0.30      // last 30% of INFLOW = particles converge HARD onto exact letterforms
-const FLOAT_AMP = 0.04             // positional float amplitude — primary "life" during HOLD
-const FLOAT_SPEED = 1.3            // float angular speed; period ≈ 4.8s
-const BREATH_AMP = 0.015           // HOLD breathing scale (±1.5%)
-const BREATH_SPEED = 0.9           // breathing angular speed; period ≈ 7s
-const SHIMMER_AMP = 0.015          // per-particle opacity twinkle (±1.5%) — calm, NOT glitchy
+const FLOAT_AMP = 0.0              // frozen position when compact
+const FLOAT_SPEED = 1.3            // float angular speed
+const BREATH_AMP = 0.0             // frozen scale when compact
+const BREATH_SPEED = 0.9           // breathing angular speed
+const SHIMMER_AMP = 0.0            // frozen opacity when compact
 /* ---- Colour (warm bright sparkly gold) — DO NOT TOUCH --------------- */
-const DUST_COLOR = '#7a4a0a'       // warm deep amber dust start
-const GOLD_BODY = '#eaa83c'        // bright warm gold — dominant letter + settled particle
-const GOLD_BODY_EDGE = '#985b08'   // darker warm amber — edges of the solid letter gradient
-const GOLD_PEAK = '#ffd84d'        // sparkle highlight — dense additive overlaps may glint to lemon (wanted)
+const DUST_COLOR = '#8a6829'       // strong deep dirty gold dust start
+const GOLD_BODY = '#d4a85a'        // dirty gold var(--gold) matching the rest of the site
+const GOLD_BODY_EDGE = '#b08537'   // darker dirty gold
+const GOLD_PEAK = '#e8c179'        // subtle gold highlight
 const SHINE_BAND = 0.25            // half-width of the shine band (normalised 0–1 across wordmark)
 const SHINE_INTENSITY = 0.55       // band lift toward GOLD_PEAK on the solid plane
-const DESATURATE_AMOUNT = 0.05     // very gentle desat — keeps saturation in the ~80-90% range
+const DESATURATE_AMOUNT = 0.05     // very gentle desat
 /* ---- Additive-blend "sparkle" ---------------------------------------- */
-const PARTICLE_BRIGHTNESS = 1.45   // emissive multiplier — bright sparkly particles
-const IN_LETTER_FADE = 0.45        // in-letter particle alpha while solid is visible (sparkle, not faint)
+const PARTICLE_BRIGHTNESS = 1.15   // emissive multiplier
+const IN_LETTER_FADE = 1.0         // particles stay perfectly solid and don't fade out behind the solid wordmark!
 const IN_LETTER_BRIGHTNESS_HOLD = 1.0  // no rgb dim — full sparkle on top of the solid plane
 /* ---- Particle sampling (realism) ------------------------------------- */
 const SAMPLE_ALPHA_THRESHOLD = 200 // tighter — only deep stroke pixels qualify (was 128 = soft edges)
@@ -46,7 +46,7 @@ const SAMPLE_ALPHA_THRESHOLD = 200 // tighter — only deep stroke pixels qualif
 const SOLID_IN_MS = 700            // 0 → 1 fade-in over this duration
 const SOLID_HOLD_MS = 500          // solid sits at full
 const SOLID_OUT_MS = 700           // 1 → 0 fade-out (fully gone before dissipate)
-const SOLID_OPACITY = 1.0          // peak opacity of the solid LORAVO
+const SOLID_OPACITY = 0.0          // completely hidden so the wordmark matches the particles EXACTLY
 const RESIDUAL_PARTICLE_FRACTION = 0.10 // fraction of particles that don't fade with the solid (subtle on-stroke sparkle)
 const HALO_OUTWARD_OFFSET = 0      // halo no longer drifts outside the strokes (was 0.25 — caused the "loose halo")
 /* ============================================================ */

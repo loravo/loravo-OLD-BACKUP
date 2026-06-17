@@ -483,6 +483,19 @@ a {
   position: relative;
 }
 
+/* Map + nodes reveal layer. Holds .opening-mapbg and the city-node canvas
+   so they share ONE opacity, driven by an independent rAF tween in
+   Section1Opening (scroll-decoupled slow deepen). Sits below the text
+   (.opening-left z:2) and hotspots (.opening-hotspots z:3). Initial opacity
+   is set inline (0) and owned by the tween thereafter. */
+.opening-maplayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  will-change: opacity;
+}
+
 /* Raster world-map background. Supplies the dotted-continent silhouette
    underneath the canvas city pulses. Cover-fit matches the canvas's cover
    transform so city nodes align with the image. */
@@ -510,6 +523,111 @@ a {
 }
 .opening-dotmap canvas {
   display: block;
+}
+
+/* Interactive hotspot layer. Sits above text (z:3) so taps land on the
+   button even when text overlaps a node at mobile widths. Wrapper has no
+   pointer events so empty regions pass through to underlying content;
+   each .opening-hotspot button re-enables them locally. */
+.opening-hotspots {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+.opening-hotspot {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-tap-highlight-color: transparent;
+}
+.opening-hotspot:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 4px;
+}
+
+/* City-node card popover — Apple-style frosted floating card.
+   Portaled into #root so no ancestor stacking/overflow can clip it.
+   z:15 sits above the stage indicator (z:10) and below the top nav
+   (z:20). Spring scale-in is driven by framer-motion in MapHotspots;
+   the transform-origin is set inline per side so the card emerges
+   from the node side. */
+.opening-card {
+  position: fixed;
+  z-index: 15;
+  width: clamp(280px, 24vw, 340px);
+  padding: 22px;
+  background: rgba(20, 18, 14, 0.72);
+  border: 1px solid rgba(212, 168, 90, 0.32);
+  border-radius: 22px;
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 4px 12px rgba(0, 0, 0, 0.4);
+  color: var(--ink-100);
+  font-family: var(--sans);
+  /* ===== FROSTED MATERIAL — dial these two values to taste ===== */
+  backdrop-filter: blur(20px) saturate(120%);
+  -webkit-backdrop-filter: blur(20px) saturate(120%);
+  /* ============================================================ */
+}
+.opening-card-image {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background:
+    linear-gradient(135deg, rgba(212, 168, 90, 0.22), rgba(212, 168, 90, 0.04));
+  border: 1px solid rgba(212, 168, 90, 0.18);
+  border-radius: 14px;
+  margin-bottom: 18px;
+}
+.opening-card-headline {
+  font-family: var(--serif);
+  font-size: 1.5rem;
+  font-weight: 500;
+  font-style: italic;
+  letter-spacing: 0.01em;
+  color: var(--gold);
+  margin: 0 0 10px;
+}
+.opening-card-detail {
+  font-family: var(--serif);
+  font-size: 1.05rem;
+  font-weight: 300;
+  line-height: 1.45;
+  color: var(--ink-78);
+  margin: 0;
+}
+.opening-card-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  color: var(--ink-50);
+  font-size: 22px;
+  line-height: 1;
+  transition: color 0.18s ease;
+}
+.opening-card-close:hover { color: var(--gold); }
+.opening-card-close:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
+  border-radius: 4px;
 }
 
 .opening-left {

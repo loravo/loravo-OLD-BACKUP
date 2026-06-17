@@ -4,11 +4,14 @@ import { useEffect, useRef } from 'react'
    City-node overlay for the Opening map. Renders a single <canvas>
    filling its parent. The dotted-continent silhouette is supplied by
    the .opening-mapbg raster underneath; this canvas draws ONLY the
-   six city nodes — soft halo, slow sonar ring, bright matte core.
+   six city nodes — a gently breathing glow + crisp core, plus the small
+   tuned sonar ring.
    ============================================================ */
 
-const GOLD = '#d4a85a'             // matches CSS token --gold
-const GOLD_RGB = '212, 168, 90'    // same colour for rgba() strings
+const GOLD = '#c9a25f'             // warm-gold node core (per Opening brief)
+const GOLD_RGB = '201, 162, 95'    // same colour for rgba() strings
+const RED = '#e74c3c'              // active-node accent (halo + ring + core)
+const RED_RGB = '231, 76, 60'      // same colour for rgba() strings
 
 /* The image is still loaded so we can read its natural dimensions —
  * city positions are normalised against them, and the canvas uses the
@@ -17,33 +20,68 @@ const GOLD_RGB = '212, 168, 90'    // same colour for rgba() strings
 const MAP_IMG_SRC = '/images/world-map.jpg'
 
 /* ---- City pulse knobs ---- */
-const CITY_CORE_RADIUS = 3.2       // CSS px
-const CITY_HALO_RADIUS = 26        // soft static glow
-const CITY_HALO_ALPHA = 0.18       // matte, not neon
-const CITY_PULSE_MIN_R = 6
-const CITY_PULSE_MAX_R = 24
-const CITY_PULSE_PERIOD = 3.6      // seconds per pulse
-const CITY_PULSE_RING_ALPHA = 0.38 // peak ring alpha at t=0
+const CITY_CORE_RADIUS = 3.2       // CSS px — crisp dot, constant for sharpness
+const CITY_HALO_RADIUS = 26        // soft glow
 
-/* Normalised hub positions (x and y in 0..1) measured directly from the
- * bright city glows in /public/images/world-map.jpg by luminance peak
- * detection + non-max suppression. Index order is stable; later card
- * content is keyed by index. NOTE: the image has no Middle East glow —
- * slot 4 was previously "Dubai-ish" and now holds Australia instead. */
-const CITY_NODES: ReadonlyArray<{ nx: number; ny: number }> = [
+/* ---- Small sonar ring (already tuned — kept small + faint) ---- */
+const CITY_PULSE_MIN_R = 3.3       // ~45% smaller — subtler ping
+const CITY_PULSE_MAX_R = 7.8       // smaller — ring stays compact
+const CITY_PULSE_PERIOD = 6.5      // seconds per pulse — slower travel
+const CITY_PULSE_RING_ALPHA = 0.2  // fainter peak ring alpha at t=0
+
+/* ---- Breathing glow ----
+   A raised-cosine envelope (ease-in-out, 0 -> 1 -> 0) eases the halo's
+   alpha + a subtle swell and the core's opacity up and back down each
+   cycle. Dim baseline, gentle peak — a quiet breathing glow, never a
+   blink. Each node gets its own period + phase so they never pulse in
+   unison. */
+const CITY_BREATH_PERIOD_MIN = 2.5 // seconds — slow breath
+const CITY_BREATH_PERIOD_MAX = 3.5
+const CITY_HALO_ALPHA_MIN = 0.10   // dim baseline
+const CITY_HALO_ALPHA_MAX = 0.22   // gentle peak (matte, not neon)
+const CITY_HALO_SWELL = 0.12       // subtle halo radius swell at peak
+const CITY_CORE_ALPHA_MIN = 0.55   // core never fully dark
+const CITY_CORE_ALPHA_MAX = 0.90   // brightest at peak (capped below white)
+const CITY_STATIC_ENV = 0.4        // reduced-motion: settled mid-breath glow
+
+/* Normalised hub positions (x and y in 0..1) over clear landmasses in
+ * /public/images/world-map.jpg. Index order is stable; later card content is
+ * keyed by index. All nodes share one size + glow (see knobs) — no beacon
+ * dominates — and the set is spread for genuine global coverage: two over
+ * North America, one each over South America, Europe, Asia, Australia.
+ * NOTE: slot 4 was once "Dubai-ish", now Australia. Slot 5 was once
+ * maritime SE Asia (Singapore) — it read as ocean, so it now sits over the
+ * western US instead. */
+export const CITY_NODES: ReadonlyArray<{ nx: number; ny: number }> = [
   { nx: 0.3050, ny: 0.3889 }, // NE US (NYC-ish)
   { nx: 0.5203, ny: 0.3698 }, // Europe (central — east of London)
   { nx: 0.7428, ny: 0.4081 }, // E Asia (China/Japan corridor)
   { nx: 0.3983, ny: 0.6376 }, // SE Brazil (São Paulo-ish)
-  { nx: 0.7967, ny: 0.7141 }, // Australia (Sydney-ish) — was "Middle East"
-  { nx: 0.7464, ny: 0.5802 }, // SE Asia (Singapore-ish)
+  { nx: 0.7967, ny: 0.7141 }, // Australia (Sydney-ish)
+  { nx: 0.1950, ny: 0.3950 }, // Western US (central/west N. America landmass)
 ]
 
-type City = { nx: number; ny: number; phase: number }
+type City = {
+  nx: number
+  ny: number
+  phase: number        // ring-sonar phase offset
+  breathPhase: number  // 0..1 fraction — staggered breath start
+  breathPeriod: number // seconds per breath cycle
+}
 
-export default function DottedWorldMap() {
+type Props = {
+  /** Index into CITY_NODES whose node should render in RED instead of GOLD.
+   *  Null = no active node (all gold). The rAF loop reads the latest value
+   *  via a ref each frame; reduced-motion mode triggers a redraw on change. */
+  activeIndex?: number | null
+}
+
+export default function DottedWorldMap({ activeIndex = null }: Props) {
   const wrapperRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
+  const activeIndexRef = useRef<number | null>(activeIndex)
+  const reduceMotionRef = useRef<boolean>(false)
+  const drawStaticRef = useRef<(() => void) | null>(null)
 
   useEffect(() => {
     const wrapper = wrapperRef.current
@@ -53,6 +91,7 @@ export default function DottedWorldMap() {
     if (!ctx) return
 
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    reduceMotionRef.current = reduceMotion
 
     let mounted = true
     let rafId: number | null = null
@@ -92,36 +131,50 @@ export default function DottedWorldMap() {
       ctx.clearRect(0, 0, size.w, size.h)
       const { scale, offX, offY } = cover()
 
-      // --- City nodes: soft static halo + expanding ring + bright core ---
+      // --- City nodes: breathing glow + small sonar ring + crisp core ---
+      const active = activeIndexRef.current
       for (let i = 0; i < cities.length; i++) {
         const c = cities[i]
+        const isActive = i === active
+        const color = isActive ? RED : GOLD
+        const rgb = isActive ? RED_RGB : GOLD_RGB
         const cx = c.nx * imgW * scale + offX
         const cy = c.ny * imgH * scale + offY
 
-        // Soft static halo behind the core for a matte glow.
-        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, CITY_HALO_RADIUS)
-        grad.addColorStop(0, `rgba(${GOLD_RGB}, ${CITY_HALO_ALPHA})`)
-        grad.addColorStop(1, `rgba(${GOLD_RGB}, 0)`)
+        // Breathing envelope: raised cosine, 0 -> 1 -> 0 over one cycle.
+        // Inherently ease-in-out at both ends; staggered per node.
+        let bp = (tSec / c.breathPeriod + c.breathPhase) % 1
+        if (bp < 0) bp += 1
+        const env = 0.5 - 0.5 * Math.cos(bp * Math.PI * 2)
+
+        // Soft glow halo — alpha + a subtle swell breathe with env.
+        const haloR = CITY_HALO_RADIUS * (1 + env * CITY_HALO_SWELL)
+        const haloAlpha =
+          CITY_HALO_ALPHA_MIN + env * (CITY_HALO_ALPHA_MAX - CITY_HALO_ALPHA_MIN)
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, haloR)
+        grad.addColorStop(0, `rgba(${rgb}, ${haloAlpha})`)
+        grad.addColorStop(1, `rgba(${rgb}, 0)`)
         ctx.globalAlpha = 1
         ctx.fillStyle = grad
         ctx.beginPath()
-        ctx.arc(cx, cy, CITY_HALO_RADIUS, 0, Math.PI * 2)
+        ctx.arc(cx, cy, haloR, 0, Math.PI * 2)
         ctx.fill()
 
-        // Expanding ring — sonar-style pulse, slow and gentle.
+        // Small sonar ring — the tuned, slow, compact pulse (kept small).
         let phase = (tSec / CITY_PULSE_PERIOD + c.phase) % 1
         if (phase < 0) phase += 1
         const r = CITY_PULSE_MIN_R + (CITY_PULSE_MAX_R - CITY_PULSE_MIN_R) * phase
         ctx.globalAlpha = (1 - phase) * CITY_PULSE_RING_ALPHA
-        ctx.strokeStyle = GOLD
+        ctx.strokeStyle = color
         ctx.lineWidth = 1
         ctx.beginPath()
         ctx.arc(cx, cy, r, 0, Math.PI * 2)
         ctx.stroke()
 
-        // Bright matte core (still capped well below white).
-        ctx.globalAlpha = 0.82
-        ctx.fillStyle = GOLD
+        // Crisp core — constant radius; opacity breathes dim -> gentle peak.
+        ctx.globalAlpha =
+          CITY_CORE_ALPHA_MIN + env * (CITY_CORE_ALPHA_MAX - CITY_CORE_ALPHA_MIN)
+        ctx.fillStyle = color
         ctx.beginPath()
         ctx.arc(cx, cy, CITY_CORE_RADIUS, 0, Math.PI * 2)
         ctx.fill()
@@ -134,26 +187,37 @@ export default function DottedWorldMap() {
       ctx.setTransform(size.dpr, 0, 0, size.dpr, 0, 0)
       ctx.clearRect(0, 0, size.w, size.h)
       const { scale, offX, offY } = cover()
+      const active = activeIndexRef.current
+      // Settle every node at a fixed mid-breath glow (no motion).
+      const env = CITY_STATIC_ENV
+      const haloAlpha =
+        CITY_HALO_ALPHA_MIN + env * (CITY_HALO_ALPHA_MAX - CITY_HALO_ALPHA_MIN)
+      const coreAlpha =
+        CITY_CORE_ALPHA_MIN + env * (CITY_CORE_ALPHA_MAX - CITY_CORE_ALPHA_MIN)
       for (let i = 0; i < cities.length; i++) {
         const c = cities[i]
+        const isActive = i === active
+        const color = isActive ? RED : GOLD
+        const rgb = isActive ? RED_RGB : GOLD_RGB
         const cx = c.nx * imgW * scale + offX
         const cy = c.ny * imgH * scale + offY
         const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, CITY_HALO_RADIUS)
-        grad.addColorStop(0, `rgba(${GOLD_RGB}, ${CITY_HALO_ALPHA})`)
-        grad.addColorStop(1, `rgba(${GOLD_RGB}, 0)`)
+        grad.addColorStop(0, `rgba(${rgb}, ${haloAlpha})`)
+        grad.addColorStop(1, `rgba(${rgb}, 0)`)
         ctx.globalAlpha = 1
         ctx.fillStyle = grad
         ctx.beginPath()
         ctx.arc(cx, cy, CITY_HALO_RADIUS, 0, Math.PI * 2)
         ctx.fill()
-        ctx.globalAlpha = 0.82
-        ctx.fillStyle = GOLD
+        ctx.globalAlpha = coreAlpha
+        ctx.fillStyle = color
         ctx.beginPath()
         ctx.arc(cx, cy, CITY_CORE_RADIUS, 0, Math.PI * 2)
         ctx.fill()
       }
       ctx.globalAlpha = 1
     }
+    drawStaticRef.current = drawStatic
 
     resize()
 
@@ -170,6 +234,10 @@ export default function DottedWorldMap() {
         nx: c.nx,
         ny: c.ny,
         phase: Math.random() * Math.PI * 2,
+        breathPhase: Math.random(), // 0..1 — random start within the cycle
+        breathPeriod:
+          CITY_BREATH_PERIOD_MIN +
+          Math.random() * (CITY_BREATH_PERIOD_MAX - CITY_BREATH_PERIOD_MIN),
       }))
       if (reduceMotion) drawStatic()
     }
@@ -194,8 +262,17 @@ export default function DottedWorldMap() {
       mounted = false
       if (rafId != null) cancelAnimationFrame(rafId)
       ro.disconnect()
+      drawStaticRef.current = null
     }
   }, [])
+
+  // Sync the latest activeIndex into the ref the rAF loop reads. In
+  // reduced-motion mode the canvas only paints on resize/load, so we
+  // trigger a one-shot redraw here to reflect the colour change.
+  useEffect(() => {
+    activeIndexRef.current = activeIndex
+    if (reduceMotionRef.current) drawStaticRef.current?.()
+  }, [activeIndex])
 
   return (
     <div ref={wrapperRef} className="opening-dotmap" aria-hidden="true">
